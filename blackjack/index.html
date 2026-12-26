@@ -306,19 +306,19 @@ main[data-t] #rule{display:none}
 [data-t=mid] :is(#mine,#spot):is(.n2,.n3,.n4){display:none}
 /* the other players */
 [data-t] #bots{display:contents}
-[data-t] #bots .bot{position:absolute;z-index:1;width:calc(var(--u)*220);min-width:0;height:calc(var(--u)*132);bottom:auto;right:auto;left:calc(50% + var(--u)*var(--px));top:calc(var(--y0) + var(--u)*var(--py));translate:-50% -50%;--w:calc(var(--u)*72);display:block;max-width:none}
+[data-t] #bots .bot{position:absolute;z-index:1;width:calc(var(--u)*252);min-width:0;height:calc(var(--u)*166);bottom:auto;right:auto;left:calc(50% + var(--u)*var(--px));top:calc(var(--y0) + var(--u)*var(--py));translate:-50% -50%;--w:calc(var(--u)*96);display:block;max-width:none}
 [data-t] #bots .bot{--side:1}[data-t] #bots .bot:nth-child(even){--side:-1}
 [data-t] #bots .bot:nth-child(-n+2){--px:calc(var(--ax)*var(--side));--py:var(--ay)}[data-t] #bots .bot:nth-child(n+3){--px:calc(var(--bx)*var(--side));--py:var(--by);--hyy:var(--hy2)}[data-t] #bots.few .bot{--py:calc((var(--ay) + var(--by))/2)}
 [data-t] .bot::before{content:"";position:absolute;inset:0;border:1.5px dashed #ffd27a99;border-radius:12px;background:#2a075033;transform:perspective(600px) rotateX(18deg)}
 [data-t] .bot .hand{position:absolute;left:50%;top:calc(var(--u)*10);translate:-50% 0;z-index:1}[data-t] .bot .empty{visibility:hidden}
-[data-t] .bot .sum{margin-top:calc(var(--u)*-14);font-size:max(13px,calc(var(--u)*16));padding:1px 10px 2px}
+[data-t] .bot .sum{margin-top:calc(var(--u)*-16);font-size:max(13px,calc(var(--u)*16));padding:1px 10px 2px}
 [data-t] .bot>.tag{position:absolute;inset:0;display:grid;place-items:center;font-size:max(14px,calc(var(--u)*18));color:#ffe2a6}
 [data-t] .bot .stash{display:none}
 [data-t] .bot .who{position:absolute;z-index:2;display:block;width:max(92px,calc(var(--u)*128));text-align:center;left:calc(50% + var(--u)*var(--hx)*var(--side));top:calc(50% + var(--u)*var(--hyy));translate:-50% 0}
 [data-t] .bot .face{display:block;width:calc(var(--u)*76);height:auto;margin:0 auto calc(var(--u)*-9)}
 [data-t] .bot .who span{position:relative;display:block;overflow:hidden;font-size:max(13px,calc(var(--u)*17));line-height:1.1;padding:4px 5px 5px;border-radius:11px;background:linear-gradient(#3b1c36,#160714);box-shadow:inset 0 0 0 2px var(--trim),0 0 0 2.5px #000,0 6px 12px #000a;white-space:nowrap}
 [data-t] .bot .who small{display:block;font:inherit;font-size:max(12px,calc(var(--u)*15));color:var(--gold)}[data-t] .bot.on .who span{box-shadow:inset 0 0 0 2px #fff3b8,0 0 0 2.5px #000,0 0 22px 4px #ffc928bb}
-[data-t] .bot .stake{display:block;position:absolute;left:calc(50% + var(--u)*134*var(--side));bottom:calc(var(--u)*10);translate:-50% 0}
+[data-t] .bot .stake{display:block;position:absolute;left:calc(50% + var(--u)*156*var(--side));bottom:calc(var(--u)*10);translate:-50% 0}[data-t] .bot:nth-child(n+3) .stake{bottom:calc(var(--u)*92)}
 [data-t=mid] .bot .stake{left:calc(50% + var(--u)*126*var(--side))}
 @media(min-width:1060px) and (min-height:680px){[data-t] .felt{display:flex!important;gap:calc(var(--u)*20);padding:max(5px,calc(var(--u)*9)) max(9px,calc(var(--u)*15));font-size:max(12px,calc(var(--u)*14));line-height:1.3}
 .felt h3{font-size:max(14px,calc(var(--u)*17));line-height:1.15}.felt .pay{gap:max(8px,calc(var(--u)*14))}
@@ -454,8 +454,10 @@ const sfx={card:()=>tone(900,0,.06,'triangle',.12,260),chip:()=>{tone(2100,0,.05
 
 // ---------- cards and state
 const SUITS=['Spades','Hearts','Diamonds','Clubs'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-const src=c=>`cards/${c.r}_${c.s}.jpg`, val=c=>c.r=='A'?11:+c.r||10;
-for(const s of SUITS)for(const r of RANKS)new Image().src=src({r,s});new Image().src='cards/back.jpg';
+// the small cards have their own sharp copies. px is how wide the card is on the screen
+const sized=px=>{const w=px*(window.devicePixelRatio||1);return'cards/'+(w<=190?'s/':w<=320?'m/':'')};
+const src=(c,px)=>`${sized(px)}${c.r}_${c.s}.jpg`, val=c=>c.r=='A'?11:+c.r||10;
+const KEEP=[];for(const px of[80,118])for(const u of[...SUITS.flatMap(s=>RANKS.map(r=>src({r,s},px))),sized(px)+'back.jpg'])if(!KEEP.some(i=>i.dataset.u==u)){const i=new Image();i.dataset.u=u;i.src=u;KEEP.push(i)}
 function total(cs){let t=0,a=0;for(const c of cs){t+=val(c);if(c.r=='A')a++}while(t>21&&a){t-=10;a--}return{t,soft:a>0}}
 const isBJ=h=>h.cards.length==2&&!h.split&&total(h.cards).t==21;
 let id=0,busy=false;const seen=new Set();
@@ -477,12 +479,12 @@ function draw(){if(!S.shoe.length){ // ran dry mid-round: shuffle everything tha
 // big windows sit at a real table: 'wide' or 'mid', by shape. Everything on it is placed in table units (--u). Small windows use the simple layout
 let TM='',U=1;function layout(){const m=document.querySelector('main'),W=m.clientWidth,H=m.clientHeight,r=W/H;TM=innerWidth>=900&&innerHeight>=620&&r>=1.15?(r>2?'wide':'mid'):'';
  if(!TM){delete m.dataset.t;U=1;return}m.dataset.t=TM;const[w,h]=TM=='wide'?[1911,742]:[1240,860];U=Math.min(W/w,H/h);m.style.setProperty('--u',U+'px');m.style.setProperty('--y0',H-h*U+'px')}
-function cardEl(c,down){const e=document.createElement('div');e.className='c';const i=new Image();i.src=down?'cards/back.jpg':src(c);i.alt=down?'Face-down card':c.r+' of '+c.s;e.append(i);
+function cardEl(c,down,px){const e=document.createElement('div');e.className='c';const i=new Image();i.src=down?sized(px)+'back.jpg':src(c,px);i.alt=down?'Face-down card':c.r+' of '+c.s;e.append(i);
  if(!seen.has(c.id)){seen.add(c.id);sfx.card();if(!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{transform:'translate(45vw,-40vh) rotate(50deg)',opacity:0},{opacity:1,offset:.3},{transform:'none'}],{duration:320,easing:'ease-out'})}return e}
 function handEl(box,cards,sum,hole){box.textContent='';const d=document.createElement('div');d.className='cards';
  if(!cards.length){const e=document.createElement('div');e.className='empty';d.append(e)}
  if(cards.length>3)d.style.setProperty('--o',cards.length>5?-.72:-.6);
- cards.forEach((c,i)=>d.append(cardEl(c,hole&&i==1)));box.append(d);
+ cards.forEach((c,i)=>d.append(cardEl(c,hole&&i==1,box.parentNode?.className?.startsWith?.('bot')||box.dataset.small?(TM?U*96:80):TM?U*118:150)));box.append(d);
  if(sum){const s=document.createElement('div');s.className='sum';s.textContent=sum;box.append(s)}}
 // ---------- side bets. Change a payout here and it changes everywhere
 const SIDES={
@@ -555,7 +557,7 @@ const face=b=>`<img class="face" src="mascot.png" alt="" style="filter:hue-rotat
 const who=k=>BOTS[k]||S.bots.find(b=>b.k==k)||{name:'You',hue:0,ink:'#d3006a'},nick=k=>who(k).name.replace('Nervous ','').replace('Prof. ','');
 function sync(){if(NET)return;S.bots=S.seats.map(k=>S.bots.find(b=>b.k==k)||{k,bank:START,cards:[],bet:0})}
 function renderBots(){const B=$('bots');B.textContent='';B.className=S.bots.length<3?'few':'';document.querySelector('main').classList.toggle('full',S.bots.length>0);
- for(const b of S.bots){const e=document.createElement('div'),h=document.createElement('div');e.className='bot'+(b.on?' on':'');h.className='hand';
+ for(const b of S.bots){const e=document.createElement('div'),h=document.createElement('div');e.className='bot'+(b.on?' on':'');h.className='hand';h.dataset.small=1;
   e.innerHTML=`<div class="who">${face(who(b.k))}<span></span></div>`;{const s=e.querySelector('span'),m=document.createElement('small');s.textContent=nick(b.k);m.textContent=money(b.bank);s.append(m)}
   handEl(h,b.cards,b.cards.length?''+total(b.cards).t:'');
   const t=document.createElement('div');t.className='tag '+(b.res?(b.net>0?'w':b.net<0?'l':''):'');t.textContent=b.res?b.res+(b.net?' '+(b.net>0?'+':'−')+money(Math.abs(b.net)):''):b.act||(b.bet?'Bet '+money(b.bet):'');
@@ -594,7 +596,7 @@ let chatty=load('chat',true),quiet=0,scene=0;const recent=[];
 const fresh1=a=>{const o=a.filter(l=>!recent.includes(l));if(!o.length)return'';const l=pick(o);recent.push(l);if(recent.length>45)recent.shift();return l};
 function bubble(k,text){const e=k=='me'?$('hands').firstChild:document.querySelector(`.bot[data-k=${k}]`),m=document.querySelector('main');if(!e||!text)return;document.querySelectorAll('.bub').forEach(x=>x.remove());
  const b=document.createElement('div');b.className='bub';const n=document.createElement('b');n.textContent=k=='me'?myName()||'You':nick(k);n.style.color=who(k).ink;b.append(n,text);m.append(b);const M=m.getBoundingClientRect(),R=e.getBoundingClientRect(),C=e.querySelector('.cards').getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;
- let x,y;if(k=='me'){x=M.left+M.width/2-w/2;y=R.top-h+6}else if(TM){const H=e.querySelector('.myname').getBoundingClientRect();x=H.left+H.width/2-w/2;y=H.top-h-2}else if(innerWidth>=900){x=R.left+R.width/2-w/2;y=R.top+R.height/2>M.top+M.height/2&&S.bots.length>2?R.top-h-3:R.bottom+3} // in the gap above or below their seat
+ let x,y;if(k=='me'){x=M.left+M.width/2-w/2;y=R.top-h+6}else if(TM){const H=e.querySelector('.who').getBoundingClientRect();x=H.left+H.width/2-w/2;y=H.top-h-2}else if(innerWidth>=900){x=R.left+R.width/2-w/2;y=R.top+R.height/2>M.top+M.height/2&&S.bots.length>2?R.top-h-3:R.bottom+3} // in the gap above or below their seat
  else{x=R.left+R.width/2-w/2;y=R.bottom-h} // over their chips, so the card corners stay readable
  b.style.left=Math.max(4,Math.min(M.width-w-4,x-M.left))+'px';b.style.top=Math.max(4,y-M.top)+'px';setTimeout(()=>b.remove(),1500+text.length*45)}
 function speak(k,ev,odds=1){if(!chatty||!S.bots.some(b=>b.k==k)||Date.now()<quiet||Math.random()>odds||document.querySelector('dialog[open]'))return false;const l=fresh1(CHAT[k]?.[ev]||[]);if(!l)return false;bubble(k,l);quiet=Date.now()+4200;return true}
