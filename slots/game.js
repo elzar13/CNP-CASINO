@@ -20,6 +20,10 @@ const LINES={
  roll:['Round and round. I’m gonna be sick.'],
  mega:['That’s not a can. That’s a water tower.'],mansions:['Fancy! I’ll need a bigger lunch.'],run:['Plungers coming through! Lift your feet!'],
  strain:['Oh no. Oh no. OH NO.','Everybody down! It’s not a drill!'],
+ nag:['Press it. I’m not your mother.','The button. The big pink one.','Take your time. I’m only aging.','I’m holding a lot in over here.'],
+ more:['One more can and you get another spin!','Two cans. Come on, one more!'],
+ creep:['Nobody breathe. Especially me.','Come on… come on…','Slow down, you big ugly plate.','I can’t look. Tell me what I smell.'],
+ rip:['It’s ready. Your call, champ.','Say when. Please say when.','Press it. I can’t hold this much longer.'],
  after:['Whole street’s gone. Crack a window.','I feel ten pounds lighter.','That one had corners.'],
  jack:['JACKPOT! I think I pulled something!'],
  poor:['You can’t cover that bet, champ.']};
@@ -77,10 +81,14 @@ function puff(c){const o=cv(160,160),g=o.getContext('2d'),P=[[80,84,44],[48,92,2
 
 // ---------- what's on the machine right now
 const now=()=>performance.now();let T0=now(),busy=false,mode='base',scene='wheel',mixA=0,auto=false,skip=false;
-let grid='TJCAWKSCEQPLNAT'.split(''),tapes=null,frames=Array(15).fill(0),popAt=Array(15).fill(0),homes=null,lit=null,wait4=-1,shakeT=0,shakeP=0,flash=0,flashC='#fff',wheel={a:0,v:.1,on:null},brain={pose:'idle',t:0,hop:0},big=null,mega=null,slide=null,left=null,label=null,wins=[],winAt=0;
+let tease=null,grid='TJCAWKSCEQPLNAT'.split(''),tapes=null,frames=Array(15).fill(0),popAt=Array(15).fill(0),homes=null,lit=null,wait4=-1,shakeT=0,shakeP=0,flash=0,flashC='#fff',wheel={a:0,v:.1,on:null},brain={pose:'idle',t:0,hop:0},big=null,mega=null,slide=null,left=null,label=null,wins=[],winAt=0;
 const coins=[],gas=[],bits=[],XY=i=>{const[a,c,w,h]=Y.L;return[a+Math.floor(i/3)*w,c+i%3*h,w,h]},MID=i=>{const[a,c,w,h]=XY(i);return[a+w/2,c+h/2]};
 const shake=p=>{if(!calm.matches){shakeT=now();shakeP=p}},pose=p=>{if(brain.pose!=p){brain.pose=p;brain.t=now()}},flashy=(c,v=.4)=>{if(!calm.matches){flash=v;flashC=c}};
 const wait=ms=>new Promise(r=>{const t=now(),k=()=>{if(now()-t>=ms||(skip&&ms>60))r();else setTimeout(k,16)};k()});
+// SPEED of the bonuses: bigger is slower. 1 is normal, 1.5 is half as slow again, 0.7 is quicker
+const SLOW=1;
+const hold=ms=>{const t=now();return frameWait(()=>now()-t>=ms*SLOW)}, // a pause that a press can't skip
+ pause=ms=>wait(ms*SLOW);                                               // one that it can
 const frameWait=f=>new Promise(r=>{const k=()=>f()?r():setTimeout(k,12);k()});
 function rain(n,X,Z,p=1){if(calm.matches)n=Math.min(n,8);for(let i=0;i<n&&coins.length<260;i++)coins.push({x:X+rnd(-60,60),y:Z,vx:rnd(-520,520)*p,vy:rnd(-1250,-560)*p,s:rnd(40,78),r:rnd(0,TAU),w:rnd(5,13)})}
 function spark(X,Z,n,c){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(80,460);bits.push({x:X,y:Z,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,t:now(),d:rnd(350,800),s:rnd(5,13),c:pick(c)})}}
@@ -100,8 +108,8 @@ function draw(){const t=now(),dt=Math.min(.05,(t-T0)/1000);T0=t;requestAnimation
  lights(t);cells(t);title(t);
  if(wait4>=0)hotReel(t);
  if(slide){const[X,Z,w,h]=XY(slide.r);contain(x,I.plunger,slide.x-w*.6,Z-h*.12,w*1.2,h*1.24)}
- if(mega){const k=clamp((t-mega.t)/420),[X,Z]=XY(mega.m.c*3+mega.m.y),[, ,w,h]=Y.L,W=w*mega.m.w,H=h*mega.m.h,e=k*k;x.save();x.globalAlpha=mega.out?clamp(1-(t-mega.out)/300):1;const U=Z-(1-e)*(Z+H+80);tile(x,'C',X,U,W,H);contain(x,I.can,X+W*.05,U+H*.06,W*.9,H*.88);x.restore()}
- gasses(t,dt);guy(t);if(big)dim(t);
+ if(mega){const k=clamp((t-mega.t)/650),[X,Z]=XY(mega.m.c*3+mega.m.y),[, ,w,h]=Y.L,W=w*mega.m.w,H=h*mega.m.h,e=k*k;x.save();x.globalAlpha=mega.out?clamp(1-(t-mega.out)/300):1;const U=Z-(1-e)*(Z+H+80);tile(x,'C',X,U,W,H);contain(x,I.can,X+W*.05,U+H*.06,W*.9,H*.88);x.restore()}
+ gasses(t,dt);guy(t);if(big||tease)dim(t);if(tease)teaser(t);
  for(let i=coins.length;i--;){const c=coins[i];c.vy+=1900*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.r+=c.w*dt;if(c.y>Y.H+90){coins.splice(i,1);continue}x.save();x.translate(c.x,c.y);x.scale(Math.cos(c.r),1);contain(x,I.coin,-c.s/2,-c.s/2,c.s,c.s);x.restore()}
  for(let i=bits.length;i--;){const p=bits[i],k=(t-p.t)/p.d;if(k>=1){bits.splice(i,1);continue}p.vy+=700*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;x.globalAlpha=1-k;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.s*(1-k*.6),0,TAU);x.fill()}x.globalAlpha=1;celebrate(t);
  if(flash>.01){x.globalAlpha=flash;x.fillStyle=flashC;x.fillRect(-50,-50,Y.W+100,Y.H+100);x.globalAlpha=1;flash*=.9**(dt*60)}
@@ -110,7 +118,7 @@ function top(t,dt){const[X,Z,w,h]=Y.U;b.save();b.beginPath();b.rect(X-6,Z-6,w+12
  const ph=(w+40)/2,py=Z+h-ph+(kind=='tall'?0:105);b.fillStyle='#1b0a52';b.fillRect(X-6,Z-6,w+12,h+12);b.drawImage(I.park,X-20,Math.min(Z-4,py),w+40,ph+(Z-4<py?py-Z+4:0));
  mixA+=((scene=='wheel'?1:0)-mixA)*Math.min(1,dt*5);
  if(mixA<.98)street(t,1-mixA);
- if(mixA>.02){const[cx,cy,R0]=Y.wheel,R=560,z=R0/R;if(wheel.v&&!wheel.go)wheel.a+=(calm.matches?0:wheel.v)*dt;b.save();b.globalAlpha=mixA;b.translate(cx,cy+(1-mixA)*h);b.scale(z,z);b.save();b.shadowColor='#000a';b.beginPath();b.arc(0,8,R+8,0,TAU);b.fillStyle='#0006';b.fill();b.restore();b.rotate(wheel.a);b.drawImage(I.wheel,-R,-R,R*2,R*2);
+ if(mixA>.02){wheel.z=(wheel.z||1)+((wheel.zoom||1)-(wheel.z||1))*Math.min(1,dt*1.6);const[cx,cy0,r0]=Y.wheel,R0=r0*wheel.z,cy=cy0+r0*(wheel.z-1),R=560,z=R0/R;if(wheel.v&&!wheel.go)wheel.a+=(calm.matches?0:wheel.v)*dt;b.save();b.globalAlpha=mixA;b.translate(cx,cy+(1-mixA)*h);b.scale(z,z);b.save();b.shadowColor='#000a';b.beginPath();b.arc(0,8,R+8,0,TAU);b.fillStyle='#0006';b.fill();b.restore();b.rotate(wheel.a);b.drawImage(I.wheel,-R,-R,R*2,R*2);
   for(let i=0;i<96;i++){const a=i*TAU/96,on=wheel.go||wheel.on!=null?(i+Math.floor(t/60))%4<2:(i+Math.floor(t/260))%3==0;b.beginPath();b.arc(Math.sin(a)*(R-15),-Math.cos(a)*(R-15),8,0,TAU);b.fillStyle=on?'#fff7c8':'#b8691f';b.fill()}
   if(wheel.on!=null&&Math.floor(t/180)%2==0){b.beginPath();b.moveTo(0,0);b.arc(0,0,R-34,-Math.PI/2+wheel.on*TAU/12-TAU/24,-Math.PI/2+wheel.on*TAU/12+TAU/24);b.fillStyle='#fff8b066';b.fill()}b.restore();
   b.save();b.translate(cx,cy-R0+(1-mixA)*h);b.rotate(wheel.kick||0);wheel.kick=(wheel.kick||0)*.8;b.beginPath();b.moveTo(-24,-16);b.lineTo(24,-16);b.lineTo(0,46);b.closePath();b.lineWidth=8;b.lineJoin='round';b.strokeStyle='#000';b.stroke();b.fillStyle='#ff2d4f';b.fill();b.restore()}
@@ -144,16 +152,18 @@ function gasses(t){for(let i=gas.length;i--;){const p=gas[i],k=(t-p.t)/p.d;if(k<
 function guy(t){if(big&&big.pose!='cheer'&&kind=='tall'&&brain.pose=='idle')return;const[X,Z,h]=Y.brain[brain.pose],k=clamp((t-brain.t)/260),pop=1+.25*Math.sin(k*Math.PI)*(k<1),im=I[{idle:'mascot',strain:'strain',cheer:'cheer'}[brain.pose]],s=h/im.height;let sx=pop,sy=pop,dx=0,dy=0,r=0;
  if(!calm.matches){if(brain.pose=='idle'){const v=Math.sin(t/480);sx*=1+.018*v;sy*=1-.022*v;if(wheel.go)r=Math.sin(t/60)*.05;if(t<brain.hop)dy=-Math.abs(Math.sin((brain.hop-t)/120))*26}else if(brain.pose=='strain'){const q=clamp((t-brain.t)/2000);dx=rnd(-1,1)*(2+9*q);dy=rnd(-1,1)*3;sx*=1+.12*q;sy*=1-.05*q}else{dy=-Math.abs(Math.sin(t/190))*22;r=Math.sin(t/260)*.05}}
  x.save();x.translate(X+dx,Z+dy);x.rotate(r);x.scale(sx*s,sy*s);x.drawImage(im,-im.width/2,-im.height);x.restore()}
-function dim(t){const[a,c,w,h]=Y.L;x.globalAlpha=.62*clamp((t-big.t)/300);x.fillStyle='#1a0330';x.fillRect(a+4,c+4,w*5-8,h*3-8);x.globalAlpha=1}
+function dim(t){const[a,c,w,h]=Y.L;x.globalAlpha=.62*clamp((t-(big||tease).t)/300);x.fillStyle='#1a0330';x.fillRect(a+4,c+4,w*5-8,h*3-8);x.globalAlpha=1}
+// while the wheel slows down: the name of the slice that's under the pointer right now
+function teaser(t){const[a,c,w,h]=Y.L,H=h*3,k=clamp((t-tease.n)/170),z=1+.16*(1-k)+(calm.matches?0:.02*Math.sin(t/90)),j=Slots.JACKPOTS[tease.k];x.save();x.translate(Y.big[0],c+H*.5);text(x,tease.done?'':'Is it gonna be…',0,-H*.27,H*.1,'#5ff2ff');x.scale(z,z);text(x,SLICE[tease.k],0,0,Math.min(H*.27,w*5/(SLICE[tease.k].length*.46)),j?'#ffd84a':'#fff','"Sedgwick Ave Display"',.075);if(j)text(x,money(j*M.bet/10),0,H*.25,H*.14,'#ffd84a');x.restore()}
 function celebrate(t){if(!big)return;const k=clamp((t-big.t)/300),e=1+.35*Math.sin(k*Math.PI)*(k<1),[X,Z]=Y.big,[a,c,w,h]=Y.L;
  const H=h*3;x.save();x.translate(X,c+H/2);x.scale(k<1?k*e:1,k<1?k*e:1);if(big.badge){const s=H*.56;contain(x,I[big.badge],-s/2,-H*.47,s,s)}
  text(x,big.a,0,big.badge?H*.17:big.b?-H*.2:-H*.06,Math.min(H*(big.badge?.17:.3),w*5/(big.a.length*.4)),big.c||'#b9f55a','"Sedgwick Ave Display"',.075);
  const v=big.n?money(big.from+(big.n-big.from)*clamp((t-big.t-200)/big.d),big.n):big.b;if(v)text(x,v,0,big.badge?H*.37:H*.16,big.n?Math.min(H*.27,w*5/(v.length*.62)):H*.095,big.n?'#ffd84a':'#fff');x.restore()}
 
 // ---------- spinning the reels
-function reel(res,strips,fast){const t=now(),hot=[];let T=fast?420:640,cans=0,pl=0;tapes=res.stops.map((k,c)=>{const s=strips[c],need=mode=='base'&&((cans>=4&&cans<6)||pl==2)&&cans<6;if(need)T+=1050;hot[c]=need;const n=Math.round(T/36),L=s.length,tape=[s[(k-1+L)%L]];for(let j=0;j<n+3;j++)tape.push(j<n?s[(k+j)%L]:'');for(let y=0;y<3;y++)tape[n+1+y]=grid[c*3+y];const o={t0:t+c*(fast?30:60),T,n,tape,done:false};T+=fast?130:210;for(let y=0;y<3;y++){if(res.grid[c*3+y]=='C')cans++;if(res.grid[c*3+y]=='L')pl++}return o});return hot}
+function reel(res,strips,fast){const t=now(),hot=[];let T=fast?420:640,cans=0,pl=0;tapes=res.stops.map((k,c)=>{const s=strips[c],need=mode=='base'?((cans>=4&&cans<6)||pl==2)&&cans<6:mode=='bonus'&&cans==2;if(need)T+=1050;hot[c]=need;const n=Math.round(T/36),L=s.length,tape=[s[(k-1+L)%L]];for(let j=0;j<n+3;j++)tape.push(j<n?s[(k+j)%L]:'');for(let y=0;y<3;y++)tape[n+1+y]=grid[c*3+y];const o={t0:t+c*(fast?30:60),T,n,tape,done:false};T+=fast?130:210;for(let y=0;y<3;y++){if(res.grid[c*3+y]=='C')cans++;if(res.grid[c*3+y]=='L')pl++}return o});return hot}
 async function roll(res,strips,fast){skip=false;lit=null;label=null;homes=null;const hot=reel(res,strips,fast);sfx.whoosh();let cans=0,pl=0;
- for(let c=0;c<5;c++){const s=tapes[c];if(hot[c]){wait4=c;sfx.rise(1.1);if(!hot[c-1])say(pl==2?'plung':'cans')}
+ for(let c=0;c<5;c++){const s=tapes[c];if(hot[c]){wait4=c;sfx.rise(1.1);if(!hot[c-1])say(mode=='bonus'?'more':pl==2?'plung':'cans')}
   await frameWait(()=>{const t=now();if(skip&&!s.cut){s.cut=1;s.T=Math.min(s.T,t-s.t0+70)}return t>=s.t0+s.T});
   s.done=true;s.end=now();for(let y=0;y<3;y++)grid[c*3+y]=res.grid[c*3+y];wait4=-1;sfx.thud(c);
   for(let y=0;y<3;y++){const i=c*3+y;if(grid[i]=='C'){sfx.can(cans++);spark(...MID(i),8,GOLD)}if(grid[i]=='L'){sfx.plunger(pl++);spark(...MID(i),8,['#fff','#5ff2ff','#ff2d4f'])}}}
@@ -161,17 +171,28 @@ async function roll(res,strips,fast){skip=false;lit=null;label=null;homes=null;c
 let cyc=0;function showWins(w){clearInterval(cyc);wins=w;if(!w.length)return;winAt=now();lit=new Set(w.flatMap(q=>q.cells));let i=-1;const one=()=>{const q=w[i];lit=new Set(q.cells);tell(`${q.n} ${NAME[q.s]}${q.ways>1?` × ${q.ways} ways`:''} pay ${money(q.pay*M.bet/10)}`)};if(w.length==1){i=0;one()}else{tell(`${w.length} wins at once!`);cyc=setInterval(()=>{i=(i+1)%w.length;one()},1300)}}
 const stopWins=()=>{clearInterval(cyc);lit=null;wins=[]};
 
-async function party(amount,{badge,name,c}={}){const X=amount/M.bet,t=name?name:X>=60?'Disgusting win!':X>=25?'Huge win!':'Big win!',d=badge?3200:Math.min(5200,1500+X*45);mode=mode=='bonus'?'bonus':'win';skip=false;big={a:t,n:amount,from:0,d,t:now(),badge,c:c||(X>=60||badge?'#b9f55a':'#ff8fd8'),pose:'cheer'};$('live').textContent=t+' '+money(amount);pose('cheer');sfx.fan();sfx.boom();shake(12);flashy('#fff',.35);
- const end=now()+d+1500;let n=0;while(now()<end&&!skip){const[a]=Y.big;if(now()-big.t<d+300){rain(calm.matches?1:X>=25||badge?7:4,rnd(a-300,a+300),Y.H*.75,1.05);sfx.coin()}if(badge&&n++%14==13)sfx.win(5);await new Promise(r=>setTimeout(r,110))}
+async function party(amount,{badge,name,c}={}){const X=amount/M.bet,t=name?name:X>=60?'Disgusting win!':X>=25?'Huge win!':'Big win!',d=badge?6000:mode=='bonus'?Math.min(7000,3000+X*45):Math.min(5200,1500+X*45);mode=mode=='bonus'?'bonus':'win';skip=false;big={a:t,n:amount,from:0,d,t:now(),badge,c:c||(X>=60||badge?'#b9f55a':'#ff8fd8'),pose:'cheer'};$('live').textContent=t+' '+money(amount);pose('cheer');sfx.fan();sfx.boom();shake(12);flashy('#fff',.35);
+ const end=now()+d+(badge||mode=='bonus'?2600:1500);let n=0;while(now()<end&&!(skip&&now()-big.t>1500)){const[a]=Y.big;if(now()-big.t<d+300){rain(calm.matches?1:X>=25||badge?7:4,rnd(a-300,a+300),Y.H*.75,1.05);sfx.coin()}if(badge&&n++%14==13)sfx.win(5);await new Promise(r=>setTimeout(r,110))}
  big.d=1;await new Promise(r=>setTimeout(r,skip?500:100));skip=false;big=null;pose('idle')}
 
 // ---------- the wheel
-async function theWheel(td){mode='wheel';stopWins();lit=new Set(td.from);say('wheel');sfx.fan();flashy('#5ff2ff',.3);tell('3 plungers! Spin the wheel.');big={a:'Spin the wheel!',b:'Hit the button',t:now(),c:'#5ff2ff'};ask('Spin it');
- await new Promise(r=>{const z=setTimeout(done,auto?1600:9000);function done(){clearTimeout(z);press=null;r()}press=done});ask('');big=null;say('roll');lit=null;
- const a0=wheel.a,goal=-td.slice*TAU/12+rnd(-.36,.36)*TAU/12*.98,turns=5,to=a0-((a0-goal)%TAU+TAU)%TAU+TAU*(turns+1),D=7000,t0=now();wheel.go=true;wheel.on=null;let was=Math.floor(a0/(TAU/12)+.5),quick=0;skip=false;
- await frameWait(()=>{if(skip&&!quick)quick=1;let k=clamp((now()-t0)/(quick?D*.45:D));const e=1-(1-k)**3.4;wheel.a=a0+(to-a0)*e;const s=Math.floor(wheel.a/(TAU/12)+.5);if(s!=was){was=s;wheel.kick=-.45;sfx.tick(.05+.05*k)}return k>=1});
- wheel.a=to;wheel.go=false;wheel.on=td.slice;wheel.v=0;skip=false;sfx.win(5);sfx.boom();shake(8);await wait(1300);
- if(td.pay&&Slots.JACKPOTS[td.get]){await jackpot(td.get,td.pay*M.bet/10);earned+=td.pay*M.bet/10;setWin(earned)}else await bonus(td.bonus,td.from);
+const SLICE={mega:'Mega Can',mansions:'Mansions',run:'Plunger Run',toot:'Toot',ripper:'Ripper',stinker:'Stinker',bigone:'The Big One'};
+async function theWheel(td){mode='wheel';stopWins();lit=new Set(td.from);say('wheel');sfx.fan();shake(8);flashy('#5ff2ff',.3);tell('3 plungers!');ask('');big={a:'3 plungers!',b:'You get a spin on the big wheel',t:now(),c:'#5ff2ff'};await hold(2600);
+ big={a:'Spin the wheel!',b:'Press the button when you’re ready',t:now(),c:'#5ff2ff'};tell('Press Spin it when you’re ready.');await ready('Spin it');big=null;lit=null;
+ const S=TAU/12;wheel.go=true;wheel.on=null;let was;const tick=(v,f)=>{const s=Math.floor(wheel.a/S+.5);if(s==was)return false;was=s;wheel.kick=-.45;sfx.tick(v);tone(f,0,.05,'triangle',v);return true};
+ // 1: he hauls it back
+ tell('Hold on to something…');const a0=wheel.a,w0=now();was=Math.floor(a0/S+.5);sfx.rise(1.3);await frameWait(()=>{const k=clamp((now()-w0)/(1300*SLOW));wheel.a=a0-S*1.6*(1-(1-k)**2);tick(.06,300);return k>=1});await hold(260);
+ // 2: full speed, then a long, slow crawl to the prize
+ const a1=wheel.a,goal=-td.slice*S+rnd(-.4,.4)*S,to=a1+((goal-a1)%TAU+TAU)%TAU+TAU*5,T1=3200*SLOW,T2=10000*SLOW,v=(to-a1)/(T1+T2/3),t0=now();say('roll');sfx.whoosh();shake(6);tell('Round and round…');let beat=0,crawl=false;
+ await frameWait(()=>{const t=now()-t0,u=clamp((t-T1)/T2);wheel.a=t<T1?a1+v*t:a1+v*T1+(to-a1-v*T1)*(1-(1-u)**3);const moved=tick(.05+.08*u,500+500*u);
+  if(u>.3){if(!tease){tease={t:now(),n:0};wheel.zoom=1.22;tell('It’s slowing down…')}const k=Slots.WHEEL[((-Math.round(wheel.a/S))%12+12)%12];if(k!=tease.k||moved){tease.k=k;tease.n=now()}
+   if(now()>beat){beat=now()+(820-330*u)*SLOW;tone(62,0,.16,'sine',.45,38);tone(56,.17,.18,'sine',.3,34)}
+   if(u>.6&&!crawl){crawl=true;say('creep');tell('Nobody move…');sfx.rise(3.6*SLOW)}}
+  return u>=1});
+ // 3: dead quiet for a moment, then the prize
+ wheel.a=to;wheel.v=0;tease.k=td.get;tease.done=true;await hold(1000);wheel.go=false;wheel.on=td.slice;const jp=td.pay&&Slots.JACKPOTS[td.get];tease=null;sfx.fan();sfx.win(5);sfx.boom();shake(16);flashy('#fff',.45);brain.hop=now()+1200;spark(...Y.big,40,GOLD);
+ big={a:SLICE[td.get]+'!',b:jp?'That’s a jackpot!':'You won a bonus',t:now(),c:'#ffd84a'};tell('You got '+SLICE[td.get]+'!');for(let i=0;i<6;i++){rain(3,rnd(Y.big[0]-300,Y.big[0]+300),Y.H*.75);await hold(430)}big=null;wheel.zoom=1;await hold(350);
+ if(jp){await jackpot(td.get,td.pay*M.bet/10);earned+=td.pay*M.bet/10;setWin(earned)}else await bonus(td.bonus,td.from);
  wheel.on=null;wheel.v=.1}
 const JN={toot:'Toot jackpot',ripper:'Ripper jackpot',stinker:'Stinker jackpot',bigone:'The Big One!'};
 async function jackpot(k,v){say('jack');$('j-'+k).classList.add('hit');fart(1.2,.4);await party(v,{badge:k,name:JN[k]});$('j-'+k).classList.remove('hit')}
@@ -179,38 +200,40 @@ async function jackpot(k,v){say('jack');$('j-'+k).classList.add('hit');fart(1.2,
 // ---------- the free spins: build the street, then blow it down
 const TELL={street:['The street!','Cans build houses. Then he blows them down'],mega:['Mega Can!','One giant can, then 6 free spins'],mansions:['Mansions!','Every can is a mansion'],run:['Plunger Run!','Plungers build on every spot they touch']};
 const raise=(i,lv)=>{if(frames[i]!=lv){frames[i]=lv;popAt[i]=now();spark(...MID(i),9,lv==3?GOLD:lv==2?['#fff','#ff5fc8','#d6eef8']:['#a85e2a','#ffb457','#fff']);sfx.up(lv)}else{popAt[i]=now();sfx.can(6)}};
-async function slides(list){for(const r of list){slide={r:r[0],x:MID(r[0])[0]};sfx.whoosh();for(const i of r){const X=MID(i)[0],x0=slide.x,t=now();await frameWait(()=>{const k=clamp((now()-t)/170);slide.x=x0+(X-x0)*k;return k>=1});raise(i,Math.min(3,frames[i]+1))}const t=now(),x0=slide.x;await frameWait(()=>{slide.x=x0+(now()-t)*1.6;return now()-t>220});slide=null}}
-async function bonus(B,from){mode='bonus';stopWins();frames=Array(15).fill(0);const base=earned;let sum=0;say(B.kind);lit=new Set(from);big={a:TELL[B.kind][0],b:TELL[B.kind][1],t:now(),c:'#ffd84a'};sfx.fan();fart(.7,.35,120);flashy('#c8f76a',.3);tell('6 free spins');await wait(2300);big=null;lit=null;scene='street';left=6;ask('6 left');music(true);
- if(B.mega){tapes=null;await wait(400);mega={m:B.mega,t:now()};await wait(420);sfx.boom();shake(20);rain(10,...MID(B.mega.cells[0]));await wait(900);mega.out=now();for(const i of B.mega.cells){raise(i,1);await wait(60)}await wait(300);mega=null}
- else if(B.kind=='run')await slides(B.begin);else for(const i of from){raise(i,B.first[i]);await wait(140)}
- await wait(700);const strips=B.kind=='mansions'?Slots.FEW:B.kind=='run'?Slots.RUN:Slots.COOL;let n=0;
- for(const s of B.steps){left=Math.max(0,left-1);ask(left?left+' left':'Last one');if(n++%2)say('build');await roll(s,strips,n>1);
-  for(const i of s.cans){raise(i,B.kind=='mansions'?3:Math.min(3,frames[i]+1));await wait(170)}
+async function slides(list){for(const r of list){slide={r:r[0],x:MID(r[0])[0]};sfx.whoosh();await hold(260);for(const i of r){const X=MID(i)[0],x0=slide.x,t=now();await frameWait(()=>{const k=clamp((now()-t)/(300*SLOW));slide.x=x0+(X-x0)*k;return k>=1});raise(i,Math.min(3,frames[i]+1))}const t=now(),x0=slide.x;await frameWait(()=>{slide.x=x0+(now()-t)*1.6;return now()-t>260});slide=null;await hold(250)}}
+async function bonus(B,from){mode='bonus';stopWins();frames=Array(15).fill(0);const base=earned;let sum=0;say(B.kind);lit=new Set(from);ask('');big={a:TELL[B.kind][0],b:TELL[B.kind][1],t:now(),c:'#ffd84a'};sfx.fan();fart(.7,.35,120);flashy('#c8f76a',.3);tell('You get 6 free spins!');await hold(2200);tell('6 free spins. Press Start when you’re ready.');await ready('Start');big=null;lit=null;scene='street';left=6;music(true);await hold(500);
+ if(B.mega){tapes=null;say('mega');tell('Look up…');sfx.rise(1.4);for(let i=0;i<4;i++){shake(2+i*2);await hold(350)}mega={m:B.mega,t:now()};await hold(650/SLOW);sfx.boom();shake(24);flashy('#ffd84a',.3);rain(14,...MID(B.mega.cells[0]));await hold(1500);mega.out=now();for(const i of B.mega.cells){raise(i,1);await hold(170)}await hold(300);mega=null}
+ else if(B.kind=='run')await slides(B.begin);else for(const i of from){raise(i,B.first[i]);await hold(380)}
+ await hold(700);const strips=B.kind=='mansions'?Slots.FEW:B.kind=='run'?Slots.RUN:Slots.COOL;let n=0;
+ for(const s of B.steps){tell(left==1?'Last free spin. Press Spin.':left+' free spins left. Press Spin.');await ready('Spin');left=Math.max(0,left-1);tell(left?'':'This is the last one…');ask('Stop');if(n++%2)say('build');await roll(s,strips,false);ask('');
+  for(const i of s.cans){raise(i,B.kind=='mansions'?3:Math.min(3,frames[i]+1));await hold(430)}
   await slides(s.slides);
   frames=s.frames.slice();
-  if(s.extra){left+=s.extra;tell(s.cans.length+' cans! One more spin.');label={s:'+1 spin!',c:'#b9f55a',z:Y.L[3]*.8,t:now()};sfx.win(4);ask(left+' left');await wait(900);label=null}
-  if(s.pay){sum+=s.pay*M.bet/10;setWin(base+sum,350);showWins(s.wins);sfx.win(2);await wait(950);stopWins()}await wait(200)}
+  if(s.extra){await hold(250);left+=s.extra;tell(s.cans.length+' cans! You get another spin.');label={s:'+1 spin!',c:'#b9f55a',z:Y.L[3]*.8,t:now()};sfx.win(5);shake(8);flashy('#b9f55a',.25);await hold(1900);label=null}
+  if(s.pay){sum+=s.pay*M.bet/10;setWin(base+sum,800);showWins(s.wins);sfx.win(2);await pause(s.wins.length>1?2300:1700);stopWins()}await hold(300)}
  // here it comes
- left=null;music(false);ask('');tell('Here it comes…');say('strain');await wait(500);homes=B.homes.map(h=>({...h,t:now()+h.i*35,gone:0}));frames=Array(15).fill(0);tapes=null;sfx.up(2);await wait(900);
- pose('strain');sfx.rise(2);for(let i=0;i<7&&!skip;i++){shake(3+i*1.500);if(i%2)fart(.12,.12,150);await wait(290)}skip=false;
- blast();const order=homes.slice().sort((p,q)=>p.lv-q.lv||p.i-q.i);await new Promise(r=>setTimeout(r,520));pose('idle');
- for(const o of order){o.gone=now();const[X,Z]=MID(o.i),v=o.pay*M.bet/10;sum+=v;sfx.pop();spark(X,Z,16,o.lv==3?GOLD:['#c8f76a','#fff','#8fe02e','#a85e2a']);for(let j=0;j<3;j++)gas.push(cloud(X,Z,rnd(-90,90),rnd(-120,20),110,700));if(o.lv==3)rain(6,X,Z,.8);setWin(base+sum,250);
-  if(o.jack){await wait(500);const keep=homes;await jackpot(o.jack,v);homes=keep}else await wait(o.lv==3?520:o.lv==2?330:230)}
- if(B.all){sum+=Slots.JACKPOTS.bigone*M.bet/10;await wait(500);await jackpot('bigone',Slots.JACKPOTS.bigone*M.bet/10);setWin(base+sum)}
- say('after');await wait(900);await party(sum,sum/M.bet<10?{name:'Down it goes!',c:'#b9f55a'}:{});homes=null;scene='wheel';mode='base';earned=base+sum;setWin(earned,1);ask('Spin')}
+ left=null;music(false);tell('That’s all your spins…');await hold(900);homes=B.homes.map((h,i)=>({...h,t:now()+i*130*SLOW,gone:0}));frames=Array(15).fill(0);tapes=null;for(let i=0;i<homes.length;i++){sfx.click();await hold(130)}await hold(600);
+ say('rip');tell(homes.length+(homes.length==1?' house':' houses')+' to blow down. Press the button!');await ready('Fart!','rip');tell('Here it comes…');say('strain');pose('strain');sfx.rise(3.6*SLOW);for(let i=0;i<11;i++){shake(2+i*1.500);if(i%2)fart(.12,.08+i*.012,150);await hold(330)}
+ skip=false;blast();const order=homes.slice().sort((p,q)=>p.lv-q.lv||p.i-q.i);await hold(1000);pose('idle');let m=0;
+ for(const o of order){if(o.lv==3)await pause(350);o.gone=now();const[X,Z]=MID(o.i),v=o.pay*M.bet/10;sum+=v;sfx.pop();tone(330*2**(m++/12),0,.25,'triangle',.18);spark(X,Z,16,o.lv==3?GOLD:['#c8f76a','#fff','#8fe02e','#a85e2a']);for(let j=0;j<3;j++)gas.push(cloud(X,Z,rnd(-90,90),rnd(-120,20),110,900));if(o.lv==3){shake(8);rain(8,X,Z,.8)}tell((o.lv==3?'Mansion':o.lv==2?'Trailer':'Outhouse')+' pays '+money(v));setWin(base+sum,350);
+  if(o.jack){await hold(900);const keep=homes;await jackpot(o.jack,v);homes=keep}else await pause(o.lv==3?1100:o.lv==2?700:500)}
+ skip=false;if(B.all){sum+=Slots.JACKPOTS.bigone*M.bet/10;await hold(700);await jackpot('bigone',Slots.JACKPOTS.bigone*M.bet/10);setWin(base+sum)}
+ say('after');tell('Adding it all up…');await hold(1500);await party(sum,sum/M.bet<10?{name:'Down it goes!',c:'#b9f55a'}:{});homes=null;scene='wheel';mode='base';earned=base+sum;setWin(earned,1);ask('')}
 const cloud=(X,Z,dx,dy,s,d,w=0)=>({x:X,y:Z,dx,dy,c:rnd(-30,30),s:s*rnd(.7,1.3),d:d*rnd(.8,1.2),t:now()+w,r:rnd(0,TAU),w:rnd(-1,1),im:pick(SP.gas)});
 function blast(){fart(2.4,.75,78);sfx.boom();shake(26);flashy('#a6ff3a',.3);const[X,Z,h]=Y.brain.strain,bx=X+h*.27,by=Z-h*.27,[a,c,w,H]=Y.L,n=calm.matches?26:110;for(let i=0;i<n;i++)gas.push(cloud(bx,by,rnd(.35,1)*(Y.U[0]+Y.U[2]-bx+80),rnd(-190,150),200,1500,i*11));for(let i=0;i<n;i++){const k=i/n;gas.push(cloud(a+k*w*5,Y.U[1]+Y.U[3]-40,rnd(-60,120),rnd(.2,1)*H*3,200,1300,250+k*650))}}
 
 // ---------- one turn
-let press=null,earned=0;const ask=t=>{$('spin').textContent=t||'…';$('spin').classList.toggle('go',t=='Spin it')};
+let press=null,earned=0;const ask=t=>{$('spin').textContent=t||'…';$('spin').classList.toggle('go',!!press)};
+// waits for the player, as long as it takes. If they wander off he complains
+async function ready(t,line='nag'){ask('');await hold(300);skip=false;const z=setInterval(()=>{if(!document.hidden)say(line)},9000);await new Promise(r=>{press=()=>{press=null;r()};ask(t)});clearInterval(z);skip=false;sfx.click();ask('')}
 async function spin(){if(busy)return;if(document.querySelector('dialog[open]'))return;if(M.bank<M.bet){setAuto(false);if(M.bank<BETS[0])return broke();say('poor');tell('Not enough cash for that bet. Try a smaller one.');return}
  busy=true;stopWins();label=null;homes=null;frames=Array(15).fill(0);mode='base';M.bank=cents(M.bank-M.bet);const res=(window.BF_TEST?.shift?.())||Slots.spin();M.owed=cents(res.total*M.bet/10);save();shown=M.bank;earned=0;setWin(0,1);paint();ask('Stop');tell(TIP);if(Math.random()<.18)say('spin');
  try{await roll(res,Slots.REELS,auto);
  const pay=res.pay*M.bet/10;if(pay){earned=pay;setWin(pay,Math.min(900,250+pay/M.bet*150));showWins(res.wins);sfx.win(Math.min(5,Math.ceil(pay/M.bet)));if(pay>=M.bet*2){brain.hop=now()+700;rain(Math.min(24,3+pay/M.bet*2),...MID([...lit][0]),.8);say('win')}if(pay>=M.bet*10){await wait(700);await party(pay);mode='base';showWins(res.wins)}else if(res.todo.length||auto)await wait(900)}
  else if(!res.todo.length){if(res.cans.length==5||res.plungers.length==2){say('near');fart(.25,.16,130)}else if(Math.random()<.3)say('lose')}
- for(const td of res.todo){if(td.type=='wheel')await theWheel(td);else{lit=new Set(td.from);await wait(600);await bonus(td.bonus,td.from)}mode='base'}
+ if(res.todo.length)setAuto(false);for(const td of res.todo){if(td.type=='wheel')await theWheel(td);else{ask('');say('street');sfx.win(5);tell(td.from.length+' gold cans!');lit=new Set(td.from);await hold(1700);await bonus(td.bonus,td.from)}mode='base'}
  }catch(e){console.error(e)}
- M.bank=cents(M.bank+M.owed);const total=M.owed;M.owed=0;save();ST.spins++;ST.best=Math.max(ST.best,total);store('stats',ST);mode='base';scene='wheel';homes=null;frames=Array(15).fill(0);big=mega=slide=null;left=null;music(false);pose('idle');winShown=total;setWin(total,1);if(res.todo.length)tell('You won '+money(total)+'!');$('live').textContent=total?'You won '+money(total):'No win';
+ M.bank=cents(M.bank+M.owed);const total=M.owed;M.owed=0;save();ST.spins++;ST.best=Math.max(ST.best,total);store('stats',ST);mode='base';scene='wheel';homes=null;frames=Array(15).fill(0);big=mega=slide=tease=press=null;wheel.go=false;wheel.zoom=1;left=null;music(false);pose('idle');winShown=total;setWin(total,1);if(res.todo.length)tell('You won '+money(total)+'!');$('live').textContent=total?'You won '+money(total):'No win';
  busy=false;ask('Spin');paint();if(res.todo.length)setAuto(false);if(M.bank<BETS[0]){setAuto(false);setTimeout(broke,900)}else if(M.bank<M.bet){setAuto(false);while(M.bank<M.bet)M.bet=BETS[BETS.indexOf(M.bet)-1];save();paint();tell('Bet lowered to '+money(M.bet))}
  if(auto)setTimeout(()=>auto&&spin(),res.pay?250:120)}
 const setAuto=v=>{auto=v;$('auto').classList.toggle('on',v);$('auto').textContent=v?'Stop':'Auto';$('auto').setAttribute('aria-pressed',v)};
@@ -231,5 +254,5 @@ let inLobby=false;addEventListener('message',e=>{if(e.source==parent&&e.data=='c
 addEventListener('visibilitychange',()=>{if(document.hidden)ac?.suspend();else if(sound)ac?.resume()});
 
 Promise.all([...need.map(n=>new Promise((ok,no)=>{const i=I['_'+n]=new Image;i.onload=()=>{I[n]=i;ok()};i.onerror=()=>no(Error(n));i.src='art/'+n+'.webp'})),...['40px "Lilita One"','40px "Sedgwick Ave Display"'].map(f=>document.fonts.load(f).catch(()=>{}))]).then(()=>{fit();sprites();paint();tell(TIP);$('load').remove();$('stage').classList.add('ready');draw()}).catch(e=>{$('load').textContent='A picture is missing: art/'+e.message+'.webp'});
-window.BF={M,Slots,get busy(){return busy},set pose(p){pose(p)}};
+window.BF={M,Slots,get busy(){return busy},get waiting(){return press?$('spin').textContent:''},set pose(p){pose(p)}};
 }
