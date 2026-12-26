@@ -188,7 +188,7 @@ input{font:700 18px Nunito,sans-serif;width:100%;min-height:46px;padding:6px 12p
 dialog .row{justify-content:flex-end;margin-top:14px}
 </style>
 <dialog id="dBots"><h2>Who’s at the table?</h2><button id="bFriends" class="go" style="width:100%;margin-top:12px">Play with friends</button><div id="seats"></div><div>Tap to seat a player or kick them out.</div><div class="row" style="justify-content:flex-start"><button id="bTalk"></button></div><div class="row"><button id="bBotsOk" class="go">Let’s play</button></div></dialog>
-<style>#dFriends label{display:block;margin:12px 0 4px}#dFriends hr{border:0;border-top:3px dashed #ddd;margin:18px 0 6px}#fJoinForm{display:flex;gap:8px}#fCodeIn{text-transform:uppercase;letter-spacing:4px}#fCode{font:400 64px/1 "Lilita One",sans-serif;color:var(--hot);letter-spacing:8px;text-align:center;margin:10px 0 4px}#fNote{min-height:22px;margin:12px 0 0;color:#b00045;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#dFriends li span:first-child{display:none}#quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#quick button{font-size:15px;min-height:44px;padding:6px 12px}#fChat{display:flex;gap:8px}</style>
+<style>.bycode :is(#fStart,hr,label[for=fCodeIn],#fCodeIn){display:none!important}.bycode #fJoinForm{margin-top:14px}.bycode #fJoin{width:100%}#dFriends label{display:block;margin:12px 0 4px}#dFriends hr{border:0;border-top:3px dashed #ddd;margin:18px 0 6px}#fJoinForm{display:flex;gap:8px}#fCodeIn{text-transform:uppercase;letter-spacing:4px}#fCode{font:400 64px/1 "Lilita One",sans-serif;color:var(--hot);letter-spacing:8px;text-align:center;margin:10px 0 4px}#fNote{min-height:22px;margin:12px 0 0;color:#b00045;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#dFriends li span:first-child{display:none}#quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#quick button{font-size:15px;min-height:44px;padding:6px 12px}#fChat{display:flex;gap:8px}</style>
 <dialog id="dFriends"><h2>Play with friends</h2>
  <div id="fOut"><label for="fName">Your name</label><input id="fName" maxlength="12" autocomplete="off" placeholder="Your name"><button id="fStart" class="go" style="width:100%;margin-top:14px">Start a table</button><hr><label for="fCodeIn">Got a code?</label><form id="fJoinForm"><input id="fCodeIn" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button id="fJoin">Join</button></form></div>
  <div id="fIn" hidden><div id="fCode"></div><p id="fTip"></p><button id="fCopy" class="go" style="width:100%">Copy link</button><ol id="fList"></ol><div class="row"><button id="fFill"></button><button id="fLeave"></button></div></div>
@@ -329,6 +329,7 @@ main:not([data-t]) .sum+.tag{margin-top:4px}
 </style>
 
 <script src="../relay.js"></script>
+<script src="../talk.js"></script>
 <script>{
 const START=1000, MIN=5, CHIPS=[[5,'#d9531e'],[10,'#1779c9'],[50,'#d3006a'],[100,'#1a1a1a'],[500,'#7a2bbd']];
 // $5 is the smallest chip, so odd halves round to it: blackjack rounds up for the player, surrender gives back what it can
@@ -594,11 +595,11 @@ const say=k=>{const o=LINES[k].filter(l=>l!=lastLine);$('say').textContent=lastL
 // ---------- table talk
 let chatty=load('chat',true),quiet=0,scene=0;const recent=[];
 const fresh1=a=>{const o=a.filter(l=>!recent.includes(l));if(!o.length)return'';const l=pick(o);recent.push(l);if(recent.length>45)recent.shift();return l};
-function bubble(k,text){const e=k=='me'?$('hands').firstChild:document.querySelector(`.bot[data-k=${k}]`),m=document.querySelector('main');if(!e||!text)return;document.querySelectorAll('.bub').forEach(x=>x.remove());
- const b=document.createElement('div');b.className='bub';const n=document.createElement('b');n.textContent=k=='me'?myName()||'You':nick(k);n.style.color=who(k).ink;b.append(n,text);m.append(b);const M=m.getBoundingClientRect(),R=e.getBoundingClientRect(),C=e.querySelector('.cards').getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;
+function bubble(k,text){const e=k=='me'?$('hands').firstChild:document.querySelector(`.bot[data-k=${k}]`),m=document.querySelector('main');if(!e||!text)return;document.querySelectorAll(NET?`.bub[data-k="${CSS.escape(k)}"]`:'.bub').forEach(x=>x.remove());
+ const b=document.createElement('div');b.className='bub';b.dataset.k=k;const n=document.createElement('b');n.textContent=k=='me'?myName()||'You':nick(k);n.style.color=who(k).ink;b.append(n,text);m.append(b);const M=m.getBoundingClientRect(),R=e.getBoundingClientRect(),C=e.querySelector('.cards').getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;
  let x,y;if(k=='me'){x=M.left+M.width/2-w/2;y=R.top-h+6}else if(TM){const H=e.querySelector('.who').getBoundingClientRect();x=H.left+H.width/2-w/2;y=H.top-h-2}else if(innerWidth>=900){x=R.left+R.width/2-w/2;y=R.top+R.height/2>M.top+M.height/2&&S.bots.length>2?R.top-h-3:R.bottom+3} // in the gap above or below their seat
  else{x=R.left+R.width/2-w/2;y=R.bottom-h} // over their chips, so the card corners stay readable
- b.style.left=Math.max(4,Math.min(M.width-w-4,x-M.left))+'px';b.style.top=Math.max(4,y-M.top)+'px';setTimeout(()=>b.remove(),1500+text.length*45)}
+ b.style.left=Math.max(4,Math.min(M.width-w-4,x-M.left))+'px';b.style.top=Math.max(4,y-M.top)+'px';setTimeout(()=>b.remove(),NET?6000+text.length*60:1500+text.length*45)}
 function speak(k,ev,odds=1){if(!chatty||!S.bots.some(b=>b.k==k)||Date.now()<quiet||Math.random()>odds||document.querySelector('dialog[open]'))return false;const l=fresh1(CHAT[k]?.[ev]||[]);if(!l)return false;bubble(k,l);quiet=Date.now()+4200;return true}
 function react(list){ // list: [who, situation, weight]. One of them pipes up, not all of them
  list=list.filter(x=>x[2]>0);let s=list.reduce((a,x)=>a+x[2],0)*Math.random();for(const[k,ev,w]of list){s-=w;if(s<=0){speak(k,ev);return}}}
@@ -850,16 +851,17 @@ async function playSeat(p){for(;;){const h=p.hands[p.at];if(!h)break;
   else if(a=='surrender'&&two&&!h.split&&p.hands.length==1&&h.bet>=10){h.gave=h.done=true;p.act='Gave up'}
   else if(a=='stand'){h.done=true;p.act='Stand'}
   push();await rest(330)}}
-function gone(p,forGood){if(!T||p.me)return;p.away||=Date.now();if(forGood)p.left=true;p.conn=null;
+const news=m=>{TALK.news(m);tone(660,0,.1,'triangle',.12);tone(990,.12,.2,'triangle',.12)},tellAll=(m,skip)=>{for(const q of here())if(q!=skip)q.me?news(m):q.conn?.send({t:'news',m})};
+function gone(p,forGood){if(!T||p.me)return;if(forGood&&!p.left)tellAll(p.name+' left the table.',p);else if(!forGood&&!p.away)tellAll(p.name+' lost the connection. Their seat’s saved for a bit.',p);p.away||=Date.now();if(forGood)p.left=true;p.conn=null;
  if(p.ask){p.ask=false;if(!T.seats.some(q=>q.ask))T.answer?.()}if(T.phase=='play'&&T.turn==p)T.answer?.('stand');
  if(T.phase=='bet'&&p.left){T.seats=T.seats.filter(q=>q!=p);seatBots()}push();checkBets()}
 function greet(conn){let p=null;
  conn.on('data',m=>{if(!T)return;if(p){if(p.conn==conn)hostMsg(p,m);return}if(m?.t!='hi')return;const tok=String(m.tok).slice(0,40);
   p=humans().find(q=>!q.me&&q.tok==tok&&!q.left);
-  if(p){const old=p.conn;p.conn=conn;p.away=0;p.heard=Date.now();if(old&&old!=conn)try{old.close()}catch{}}
+  if(p){const old=p.conn;if(p.away)tellAll(p.name+' is back.',p);p.conn=conn;p.away=0;p.heard=Date.now();if(old&&old!=conn)try{old.close()}catch{}}
   else{if(humans().length>=SEATS){conn.send({t:'no',why:'That table is full.'});setTimeout(()=>conn.close(),500);return}
    let n=cleanName(m.name)||'Friend',i=2;const base=n;while(T.seats.some(q=>q.name.toLowerCase()==n.toLowerCase()))n=base.slice(0,10)+' '+i++;
-   p=newSeat({k:'p'+ ++T.n,name:n,tok,conn,hue:HUES[T.n%HUES.length],ink:'#7a0a4a',heard:Date.now()});T.seats=[...humans(),p,...T.seats.filter(q=>q.bot)];seatBots();sfx.chip();$('say').textContent=n+' sat down. Lock up your ham.'}
+   p=newSeat({k:'p'+ ++T.n,name:n,tok,conn,hue:HUES[T.n%HUES.length],ink:'#7a0a4a',heard:Date.now()});T.seats=[...humans(),p,...T.seats.filter(q=>q.bot)];seatBots();sfx.chip();$('say').textContent=n+' sat down. Lock up your ham.';tellAll(n+' sat down!',p)}
   push();checkBets()});
  const bye=()=>{if(p&&p.conn==conn)gone(p)};conn.on('close',bye);conn.on('error',bye)}
 async function openTable(name){fnote('Setting up the table…');await loadPeer();
@@ -881,9 +883,9 @@ function reach(code,name){return new Promise((ok,no)=>{const peer=new Peer(windo
  peer.on('open',()=>{const conn=peer.connect(PEER_ID(code),{reliable:true,serialization:'json'});
   conn.on('open',()=>conn.send({t:'hi',name,tok:myTok}));conn.on('close',()=>fail('closed'));
   conn.on('data',m=>{if(done)return;if(m?.t=='no')return fail('no:'+m.why);if(m?.t=='v'){done=true;clearTimeout(t);ok({peer,conn,first:m})}})})})}
-async function joinTable(code,name){fnote('Looking for table '+code+'…');await loadPeer();const l=await reach(code,name);enter({host:false,code,name,...l,send:m=>{try{NET.conn.send(m)}catch{}}});listen(l)}
+async function joinTable(code,name){fnote('Looking for table '+code+'…');await loadPeer();const l=await reach(code,name).catch(e=>{if(!/^(timeout|closed|network|server-error|disconnected)/.test(e.message))throw e;fnote('Still trying. Hang on…');return reach(code,name)});enter({host:false,code,name,...l,send:m=>{try{NET.conn.send(m)}catch{}}});listen(l);if($('dFriends').classList.contains('bycode')){byCode(false);$('dFriends').close()}news('You’re in! This is table '+code+'.')}
 function listen({conn,first}){const n=NET;n.conn=conn;n.heard=Date.now();n.lost=false;clearInterval(n.beat);
- conn.on('data',m=>{if(NET!=n||n.conn!=conn||!m)return;n.heard=Date.now();if(m.t=='v')applyView(m);else if(m.t=='say')heard(String(m.k),String(m.m).slice(0,80));else if(m.t=='p')conn.send({t:'p'});else if(m.t=='end')leave('The host closed the table.')});
+ conn.on('data',m=>{if(NET!=n||n.conn!=conn||!m)return;n.heard=Date.now();if(m.t=='v')applyView(m);else if(m.t=='say')heard(String(m.k),String(m.m).slice(0,80));else if(m.t=='news')news(String(m.m).slice(0,80));else if(m.t=='p')conn.send({t:'p'});else if(m.t=='end')leave('The host closed the table.')});
  const drop=()=>{if(NET==n&&n.conn==conn&&!n.lost)retry(n)};conn.on('close',drop);conn.on('error',drop);
  n.beat=setInterval(()=>{if(Date.now()-n.heard>15000)drop()},3000);applyView(first)}
 async function retry(n){n.lost=true;clearInterval(n.beat);S.phase='wait';S.note='Lost the table. Reconnecting…';n.end=0;render();
@@ -892,8 +894,8 @@ async function retry(n){n.lost=true;clearInterval(n.beat);S.phase='wait';S.note=
 
 // ----- both sides
 function enter(net){SOLO=JSON.parse(JSON.stringify(S));NET=net;busy=false;pick1='main';scene++;document.querySelectorAll('.bub').forEach(x=>x.remove());S={...fresh(),decks:S.decks};
- document.body.classList.add('net');document.querySelector('header h1').firstChild.data='Table '+net.code;NET.tick=setInterval(tick,200);friends()}
-function leave(why){if(!NET)return;const n=NET;clearInterval(n.beat);clearInterval(n.tick);
+ document.body.classList.add('net');document.querySelector('header h1').firstChild.data='Table '+net.code;NET.tick=setInterval(tick,200);TALK.open(m=>NET?.send({t:'say',m}));friends()}
+function leave(why){if(!NET)return;TALK.close();const n=NET;clearInterval(n.beat);clearInterval(n.tick);
  if(n.host){for(const p of humans())if(p.conn)try{p.conn.send({t:'end'})}catch{};T.dead=true;clearTimeout(T.tm);T=null}else n.send({t:'bye'});
  NET=null;setTimeout(()=>{try{n.peer.destroy()}catch{}},400);S=SOLO;SOLO=null;busy=false;clearTimeout(sure);sure=0;document.body.classList.remove('net');document.querySelector('header h1').firstChild.data='Brainjack';$('clock').style.width=0;delete $('bDeal').dataset.s;
  for(const d of['dChat','dBroke'])if($(d).open)$(d).close();sync();render();if(why){friends();fnote(why)}else if($('dFriends').open)$('dFriends').close();if(S.bank<MIN)broke()}
@@ -914,7 +916,7 @@ function applyView(v){if(!NET)return;const N=x=>Number(x)||0,C=c=>({id:N(c.id),r
 function tick(){if(!NET)return;const l=NET.end?Math.max(0,NET.end-Date.now()):0,s=Math.ceil(l/1000);$('clock').style.width=l?100*Math.min(1,l/NET.span)+'%':0;$('clock').classList.toggle('low',l>0&&l<6000);
  if(S.phase=='bet'&&s)$('bDeal').dataset.s=s;else delete $('bDeal').dataset.s;$('waitRow').textContent=(S.note||'')+(S.phase=='wait'&&s?` · ${s}`:'')}
 function netAct(a){busy=true;NET.send(a);const n=NET;if(busy){render();setTimeout(()=>{if(NET==n&&busy){busy=false;render()}},3000)}}
-function heard(k,m){bubble(k,m);tone(k=='me'?500:420,0,.07,'triangle',.08)}
+function heard(k,m){if(!BOTS[k])TALK.add(k=='me'?'You':nick(k),`hsl(${(330+who(k).hue)%360} 95% 76%)`,m,k=='me');if(!(k=='me'&&TALK.big()))bubble(k,m);tone(k=='me'?500:420,0,.07,'triangle',.08)}
 
 // ----- the friends window
 const tableLink=()=>location.href.split(/[?#]/)[0]+'?table='+NET.code;
@@ -925,7 +927,7 @@ function friends(){fnote('');$('fOut').hidden=!!NET;$('fIn').hidden=!NET;if(NET)
 const WHY={'peer-unavailable':'No table with that code. Check it with your friend.',timeout:window.RELAY_ON?'Couldn’t get through. Try again in a minute, or try a different network.':'Couldn’t get through. The relay isn’t filled in on this copy yet.',load:'A game file is missing: peerjs.min.js has to sit next to index.html.','browser-incompatible':'This browser can’t do it. Try Chrome, Edge, Brave or Safari.',closed:'The table hung up. Try again.'};
 async function go(f){if(window.claude||/claude/.test(location.hostname)){fnote('Friends mode only works on the website version, not inside Claude.');return}
  if(S.phase!='bet'||busy){fnote('Finish your hand first.');return}const b=[$('fStart'),$('fJoin')];b.forEach(x=>x.disabled=true);const n=cleanName($('fName').value);if(n)keepName(n);
- try{await f(n)}catch(e){fnote(e.message.startsWith('no:')?e.message.slice(3):WHY[e.message]||'Couldn’t connect. Check your internet and try again.')}b.forEach(x=>x.disabled=false)}
+ try{await f(n)}catch(e){fnote(e.message.startsWith('no:')?e.message.slice(3):WHY[e.message]||'Couldn’t connect. Check your internet and try again.')}b.forEach(x=>x.disabled=false);if(!NET)byCode(false)}
 $('bFriends').onclick=()=>{$('dBots').close();friends()};$('bRoom').onclick=friends;$('fDone').onclick=()=>$('dFriends').close();
 $('fStart').onclick=()=>go(n=>openTable(n));
 $('fJoinForm').onsubmit=e=>{e.preventDefault();const c=$('fCodeIn').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=4){fnote('Codes are four letters.');return}go(n=>joinTable(c,n||'Friend'))};
@@ -933,10 +935,13 @@ $('fCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tableLink()
 $('fLeave').onclick=()=>leave();$('fFill').onclick=()=>{if(!T)return;T.fill=!T.fill;seatBots();push();roster()};
 const QUICK=['Hurry up!','Nice hand, donkey.','You’re paying for dinner.','That was my card!','Oof.','I’m robbing this brain.'];
 $('quick').innerHTML=QUICK.map(q=>`<button type="button">${q}</button>`).join('');const talk=m=>{if(NET&&m.trim())NET.send({t:'say',m:m.trim()});$('dChat').close()};
-$('quick').onclick=e=>{if(e.target.tagName=='BUTTON')talk(e.target.textContent)};$('bChat').onclick=()=>{$('chatIn').value='';$('dChat').showModal()};$('chatX').onclick=()=>$('dChat').close();$('fChat').onsubmit=e=>{e.preventDefault();talk($('chatIn').value)};
+$('quick').onclick=e=>{if(e.target.tagName=='BUTTON')talk(e.target.textContent)};$('bChat').onclick=()=>{$('chatIn').value='';$('dChat').showModal();TALK.read()};$('chatX').onclick=()=>$('dChat').close();$('fChat').onsubmit=e=>{e.preventDefault();talk($('chatIn').value)};
 addEventListener('beforeunload',e=>{if(NET?.host&&humans().length>1)e.preventDefault()});
 addEventListener('pagehide',()=>{if(NET&&!NET.host)NET.send({t:'bye?'})});
-{const c=new URLSearchParams(location.search).get('table');if(c){$('fCodeIn').value=c.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);setTimeout(friends,300)}}
+// came in with a code, from the lobby or a link: sit straight down. Without a name yet, that's the only thing it asks
+function byCode(on){$('dFriends').classList.toggle('bycode',on);$('fJoin').textContent=on?'Sit down':'Join'}
+$('fName').addEventListener('keydown',e=>{if(e.key=='Enter'&&$('dFriends').classList.contains('bycode'))$('fJoinForm').requestSubmit()});
+{const c=(new URLSearchParams(location.search).get('table')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(c){$('fCodeIn').value=c;byCode(true);setTimeout(()=>{friends();if(myName())$('fJoinForm').requestSubmit();else $('fName').focus()},300)}}
 
 // ---------- the way back to the lobby (the page one folder up). Hosts have to close their table first
 window.leaveTable=()=>{if(!NET)return true;if(NET.host&&humans().length>1){friends();fnote('People are still sitting here. Close the table first, then go.');return false}leave();return true};
