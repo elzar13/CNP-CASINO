@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Brain Fart</title>
+<meta name="claude:search" content="Brain Fart, a CNP Production: a play money slot machine with a pink cartoon brain. Five reels, 243 ways to win. Six gold bean cans start free spins where outhouses become trailers and mansions, then the brain farts the whole street down for cash. Three plungers spin a big bonus wheel with four jackpots. A neon and gold casino machine with glowing neon strips, flying coins and sound.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Lilita One";src:url(fonts/lilita.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Sedgwick Ave Display";src:url(fonts/tag.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Nunito";src:url(fonts/nunito7.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Nunito";src:url(fonts/nunito9.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{color-scheme:dark;--hot:#e6007e;--gold:#ffc928;--lime:#b9f55a;--tag:"Sedgwick Ave Display","Lilita One",Impact,sans-serif;--fat:"Lilita One",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#12061f;color:#fff;font:700 16px/1.35 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+button{font:400 18px var(--fat);min-height:44px;padding:6px 16px;border:3px solid #000;border-radius:14px;background:#fff;color:#000;box-shadow:0 4px 0 #000;cursor:pointer;touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #000}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}[hidden]{display:none!important}
+</style></head><body>
+<style>
+header{position:relative;z-index:5;display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:4px solid #000;background:linear-gradient(90deg,#3c0f7d,#d3006a 60%,#ff7a1a)}
+header h1{font:400 clamp(24px,5vw,36px)/1 var(--tag);margin:0 auto 0 0;-webkit-text-stroke:5px #000;paint-order:stroke fill;white-space:nowrap}
+header button{padding:4px 12px;font-size:16px;box-shadow:0 3px 0 #000;min-width:44px;white-space:nowrap}
+@media(max-width:560px){header{gap:6px;padding:5px 7px}header button{padding:4px 8px;font-size:14px}#bLobby span{display:none}}
+</style>
+<header><button id="bLobby" aria-label="Back to the lobby">‹<span> Lobby</span></button><h1>Brain Fart</h1><button id="bPays">Pays</button><button id="bScores">Scores</button><button id="bSound" aria-label="Sound">♪</button></header>
+<style>
+main{position:relative;flex:1;min-height:0;overflow:hidden;background:#12061f url(room.jpg) 50% 40%/cover}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--W)*var(--u));height:calc(var(--H)*var(--u));visibility:hidden}#stage.ready{visibility:visible}
+#stage>canvas,#cab{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.p{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
+.f{font-family:var(--fat);font-weight:400}
+#bg{pointer-events:auto!important}
+.jack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3);line-height:1}
+.jack b{font:400 calc(var(--u)*26)/1.05 var(--fat);-webkit-text-stroke:calc(var(--u)*7) #000;paint-order:stroke fill}
+.jack i{font:400 calc(var(--u)*42)/1.12 var(--fat);color:#ffd84a;background:#12020fe0;border-radius:calc(var(--u)*10);width:calc(100% - var(--u)*30);text-align:center}
+.jack.flat{flex-direction:row;padding:0 calc(var(--u)*14)}.jack.flat b{flex:0 0 calc(var(--u)*106);text-align:center}.jack.flat i{flex:1;width:auto;font-size:calc(var(--u)*34);line-height:1.25}
+.jack.hit i{animation:hit .4s steps(1) infinite}@keyframes hit{50%{background:#ffd84a;color:#000}}
+.well{border-radius:calc(var(--u)*12);background:#12020fe0;display:grid;align-content:center;text-align:center;line-height:1.1}
+.well small{font-size:max(11px,calc(var(--u)*20));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}.well b{font:400 calc(var(--u)*40)/1.05 var(--fat)}#win{color:var(--lime)}
+.pm{padding:0;min-height:0;font-size:calc(var(--u)*44);line-height:1;border-width:max(2px,calc(var(--u)*4))}
+#auto{padding:0;min-height:0;background:var(--gold);font-size:calc(var(--u)*34)}#auto.on{background:var(--lime)}
+#spin{padding:0;min-height:0;border:max(3px,calc(var(--u)*5)) solid #000;border-radius:99px;color:#fff;-webkit-text-stroke:calc(var(--u)*8) #000;paint-order:stroke fill;font-size:calc(var(--u)*58);background:linear-gradient(#ff7ad0,#e6007e 55%,#9a0052);box-shadow:inset 0 calc(var(--u)*5) 0 #ffd0ee,0 0 0 calc(var(--u)*5) var(--gold),0 0 calc(var(--u)*30) #ff2fa8}
+#spin.go{animation:go .7s ease-in-out infinite}@keyframes go{50%{filter:brightness(1.35)}}
+#msg{display:grid;place-items:center;text-align:center;font-weight:900;font-size:max(11px,calc(var(--u)*25));line-height:1.2;overflow:hidden}
+#say{height:auto;padding:calc(var(--u)*12) calc(var(--u)*17);border:max(2px,calc(var(--u)*4)) solid #000;border-radius:calc(var(--u)*22);background:#fff;color:#000;font-weight:900;font-size:max(11px,calc(var(--u)*27));line-height:1.2;transition:opacity .25s}
+#stage.wide #msg{font-size:max(13px,calc(var(--u)*22));background:#1a0628e8;border-radius:calc(var(--u)*16);box-shadow:inset 0 0 0 calc(var(--u)*3) #ffb02e;padding:calc(var(--u)*12)}
+#stage.wide #say{font-size:max(10px,calc(var(--u)*22))}#stage.wide .well b{font-size:calc(var(--u)*34)}#stage.wide .well small{font-size:max(11px,calc(var(--u)*17))}#stage.wide .pm{font-size:calc(var(--u)*34)}#stage.wide #spin{font-size:calc(var(--u)*38)}#stage.wide #auto{font-size:calc(var(--u)*24)}
+#load{position:absolute;inset:0;display:grid;place-items:center;font:400 28px var(--fat);background:#12061fcc}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+dialog{width:min(620px,95vw);max-height:92dvh;overflow:auto;padding:20px;border:4px solid #000;border-radius:22px;background:linear-gradient(#3c1480,#1d0840);color:#fff;box-shadow:0 0 0 3px var(--gold),0 20px 60px #000}dialog::backdrop{background:#0a0214cc}
+dialog h2{font:400 34px/1.1 var(--fat);margin:0 0 10px}dialog h3{font:400 23px/1.1 var(--fat);color:var(--gold);margin:22px 0 6px}dialog p{margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;justify-content:flex-end}.gold{background:var(--gold)}
+#pt{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}#pt div{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:#ffffff14}#pt img{width:62px;height:62px;object-fit:contain}#pt span{font-size:15px;line-height:1.35}#pt b{color:var(--gold)}
+.fx{display:flex;gap:12px;align-items:center}.fx img{width:64px;height:64px;object-fit:contain;flex:none}
+ol{margin:0;padding:0;list-style:none}ol li{display:flex;gap:10px;padding:7px 4px;border-bottom:2px solid #ffffff1f}ol li span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis}ol b{font-family:var(--fat);font-weight:400;color:var(--gold)}
+input{width:100%;height:50px;padding:4px 14px;border:3px solid #000;border-radius:12px;background:#fff;color:#000;font:400 22px var(--fat)}
+@media (prefers-reduced-motion:reduce){#spin.go,.jack.hit i{animation:none}}
+</style>
+<main><div id="stage">
+ <canvas id="bg"></canvas><img id="cab" alt=""><canvas id="fx"></canvas>
+ <div class="jack p" id="j-bigone"><b>The Big One</b><i></i></div><div class="jack p" id="j-stinker"><b>Stinker</b><i></i></div><div class="jack p" id="j-ripper"><b>Ripper</b><i></i></div><div class="jack p" id="j-toot"><b>Toot</b><i></i></div>
+ <div class="p" id="say">Sit down. Feed it money. I just ate.</div>
+ <div class="well p" id="wCash"><small id="who">Cash</small><b id="cash"></b></div>
+ <div class="well p" id="wBet"><small>Bet</small><b id="bet"></b></div><button class="pm p" id="less" aria-label="Bet less">−</button><button class="pm p" id="more" aria-label="Bet more">+</button>
+ <div class="well p" id="wWin"><small id="winL">Win</small><b id="win">$0</b></div>
+ <div class="p" id="msg"></div><button class="p" id="auto" aria-pressed="false">Auto</button><button class="p f" id="spin">Spin</button>
+</div><div id="load">Warming up…</div><div class="sr" id="live" aria-live="polite"></div></main>
+
+<dialog id="dPays"><h2 tabindex="-1" autofocus style="outline:0">How it pays</h2><p>Match 3 or more on reels next to each other, starting from the left. Any spot on a reel counts, so there are 243 ways to win. Pays below are for your bet, <span id="ptBet"></span>, and go up when you match more than one way.</p><div id="pt"></div>
+<p class="fx"><img src="art/sW.webp" alt="Wild"><span>The brain is wild. He stands in for everything except cans and plungers.</span></p>
+<h3>6 gold cans: the street</h3><p class="fx"><img src="art/can.webp" alt="Gold can"><span>6 free spins. Every can that starts it builds an outhouse on its spot. Land a can there again and it becomes a trailer, then a mansion. 3 or more cans in one free spin gives you another spin, in every bonus. At the end he blows it all down and every house pays.</span></p>
+<h3>3 plungers: the wheel</h3><p class="fx"><img src="art/plunger.webp" alt="Plunger"><span><b>Mega Can:</b> one giant can drops, then 6 free spins. <b>Mansions:</b> your plungers become mansions, and so does every can. <b>Plunger Run:</b> plungers slide right and build on every spot they touch. Or you win a jackpot on the spot.</span></p>
+<h3>The honest odds</h3><p>The street comes up about once in 75 spins and the wheel about once in 87. The wheel’s slices look the same size, but they’re weighted, like on a real machine: <span id="odds"></span>. Mansions can hide a jackpot too. Over millions of test spins it paid back about 99% of what was bet. It’s all play money.</p>
+<div class="row"><button class="gold" data-x>Got it</button></div></dialog>
+<dialog id="dScores"><h2>Top 10</h2><ol id="list"></ol><form id="fCash"><h3>Cash out</h3><p id="cashTxt"></p><label for="name" class="sr">Your name</label><input id="name" maxlength="12" placeholder="Your name" autocomplete="off"><div class="row"><button type="button" data-x>Keep playing</button><button class="gold" id="cashGo">Cash out</button></div></form></dialog>
+<dialog id="dBroke"><h2>You’re broke</h2><p>He laughed so hard he let one slip. The house will spot you another $1,000.</p><div class="row"><button class="gold" id="again">Take the money</button></div></dialog>
+<script src="slots.js"></script><script src="game.js"></script>
+</body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Relay test</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b0a26;color:#fff;font:700 18px/1.45 Nunito,system-ui,sans-serif}main{width:min(620px,92vw);padding:26px;border-radius:20px;background:#32104f;box-shadow:0 0 0 3px #ffc928}h1{margin:0 0 14px;font-size:30px}p{margin:10px 0}b{color:#ffd84a}.ok b{color:#b9f55a}.no b{color:#ff8fae}button{margin-top:12px;min-height:46px;padding:8px 20px;border:3px solid #000;border-radius:14px;background:#ffc928;font:inherit;cursor:pointer}</style></head><body>
+<main><h1>Can friends connect?</h1><p id="a">Checking the table finder…</p><p id="b">Checking the relay…</p><p id="c"></p><button onclick="location.reload()">Test again</button></main>
+<script src="relay.js"></script><script src="peerjs.min.js"></script>
+<script>
+const put=(i,ok,head,t)=>{const p=document.getElementById(i);p.className=ok?'ok':'no';p.textContent='';const b=document.createElement('b');b.textContent=head+' ';p.append(b,t)};
+const finder=new Promise(done=>{if(!window.Peer)return done(['These files are in the wrong folder.','Move everything here into your main casino folder, the one that has peerjs.min.js in it, and replace the old files.']);const p=new Peer(window.CASINO_PEER||{}),t=setTimeout(()=>end(['The table finder didn’t answer.','Check your internet, then test again.']),12000);const end=r=>{clearTimeout(t);p.destroy();done(r)};p.on('open',()=>end(null));p.on('error',e=>end(['The table finder didn’t answer.','('+e.type+') Check your internet, then test again.']))});
+// ask for a link that is only allowed to go through the relay. Getting one means the login works
+const relay=new Promise(done=>{if(window.RELAY_ON===undefined)return done(['relay.js has a typo in it.','Check that both lines still have their quote marks and the ; at the end.']);if(!window.RELAY_ON)return done(['The relay isn’t filled in yet.','Open relay.js in Notepad, paste your username and password between the quote marks, and save.']);
+ if(RELAY_USERNAME.includes('@'))return done(['That username is an email address.','Use the TURN username from the dashboard. It’s a code, not your email.']);
+ const p=new RTCPeerConnection({iceServers:window.RELAY_ICE,iceTransportPolicy:'relay'});let bad=0,over=false;const end=r=>{if(over)return;over=true;clearTimeout(t);p.close();done(r)};
+ const fail=()=>end(bad==401||bad==403?['The relay said no to that login.','Copy the TURN username, password and server address from your dashboard again. They’re different from your website login.']:['Couldn’t reach the relay.','Check that the server name in relay.js matches your dashboard, then test again.']),t=setTimeout(fail,15000);
+ p.onicecandidateerror=e=>{if(e.errorCode==401||e.errorCode==403)bad=e.errorCode};p.onicecandidate=e=>{if(e.candidate&&/ typ relay /.test(e.candidate.candidate))end(null);else if(!e.candidate)setTimeout(fail,300)};p.createDataChannel('x');p.createOffer().then(o=>p.setLocalDescription(o)).catch(fail)});
+finder.then(r=>r?put('a',false,...r):put('a',true,'Table finder: working.','Codes can be found.'));relay.then(r=>r?put('b',false,...r):put('b',true,'Relay: working.','Your username and password were accepted.'));
+Promise.all([finder,relay]).then(([f,r])=>put('c',!f&&!r,!f&&!r?'You’re ready.':'Not ready yet.',!f&&!r?'Send your friend this whole folder, then try a table code.':'Fix anything in pink above, then test again.'));
+</script></body></html>
