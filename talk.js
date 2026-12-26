@@ -43,6 +43,20 @@ window.TALK={
  // somebody sat down or left: a notice at the top, over any open window, and a line in the chat
  news(text){put({text});note.textContent=text;clearTimeout(off);if(note.popover){if(note.matches(':popover-open'))note.hidePopover();note.showPopover()}else note.hidden=false;off=setTimeout(()=>note.popover?note.hidePopover():note.hidden=true,NOTICE)}};
 
+// ---------- the crew. The lobby keeps the crew and its code; a table only has to say when it opens or closes
+{const Q=new URLSearchParams(location.search),up=m=>{if(parent!=window)parent.postMessage(m,'*')};
+TALK.crew=(Q.get('crew')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);TALK.quiet=false; // quiet: the table opens without its own friends window popping up
+TALK.table=(code,lead)=>up({cnp:'table',code:code||'',lead:!!lead});
+TALK.home=why=>up({cnp:'home',why:why||''});
+TALK.link=()=>new URL('../index.html?crew='+TALK.crew,location.href.split(/[?#]/)[0]).href;
+let inLobby=false;TALK.hub=()=>inLobby;
+// o: free() is true between hands, busy says what to finish first, sit() opens the table, net() is true once you're sitting at one
+TALK.setup=o=>{let w=0;const open=()=>{clearInterval(w);if(o.net())return;const go=async()=>{clearInterval(w);TALK.quiet=true;try{await o.sit()}finally{TALK.quiet=false}if(!o.net()&&TALK.crew)o.fail()};
+  if(o.free())return go();TALK.news(o.busy);w=setInterval(()=>{if(o.net()||!TALK.crew)return clearInterval(w);if(o.free()&&!document.querySelector('dialog[open]'))go()},300)};
+ addEventListener('message',e=>{if(e.source!=parent)return;const d=e.data;if(d=='cnp:hello'){inLobby=true;if(Q.get('open')&&TALK.crew){Q.delete('open');open()}}else if(d=='cnp:newlook')o.look();else if(d?.cnp=='crew'){TALK.crew=String(d.code||'').slice(0,4);if(d.open)open()}});
+ // Invite and Play with friends both open the crew window when the lobby is around this game
+ return()=>{if(!inLobby||(o.net()&&!TALK.crew))return false;up('cnp:invite');return true}}}
+
 box.querySelector('form').onsubmit=e=>{e.preventDefault();const t=input.value.trim();if(t&&send){send(t);input.value=''}};
 input.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Escape')input.blur()}); // so typing an F doesn't fold your hand
 }
