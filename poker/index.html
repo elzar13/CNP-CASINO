@@ -31,7 +31,7 @@ header button{min-height:44px;min-width:44px;padding:4px 10px;font-size:15px;box
 #bLobby{white-space:nowrap}@media(max-width:899px){#bLobby span{display:none}#bLobby{font-size:22px;line-height:1;padding:2px 6px}}@media(max-width:480px){#bLobby{min-width:34px}}@media(max-width:480px){header{gap:5px!important}header h1{font-size:min(23px,4.7vw)!important;-webkit-text-stroke-width:4px}header button{flex:none;min-width:34px;padding:4px 5px!important;font-size:13px!important}#bLobby{font-size:21px!important}}
 </style>
 <header><button id="bLobby" aria-label="Back to the lobby">‹<span> Lobby</span></button><h1><span id="title">Hold My Brain</span><small>A CNP Production</small></h1>
- <button id="bBots">Players</button><button id="bRoom">Table</button><button id="bChat">Talk</button><button id="bHands">Rules</button><button id="bScores">Scores</button><button id="bSound" aria-label="Sound">♪</button></header>
+ <button id="bInvite" class="go" title="Get a code for your friends">Invite</button><button id="bBots">Players</button><button id="bRoom">Table</button><button id="bChat">Talk</button><button id="bHands">Rules</button><button id="bScores">Scores</button><button id="bSound" aria-label="Sound">♪</button></header>
 
 <style>
 main{--w:min(17vw,11.5dvh,112px);--h:min(23vw,14.5dvh,138px);flex:1;min-height:0;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 8px 8px;
@@ -163,7 +163,11 @@ dialog{--hot:#d3006a}dialog h2{font:400 40px/1 var(--tag)}dialog{max-height:94dv
 @media(max-width:400px){#rank{--w:22px}}
 </style>
 <dialog id="dBots"><h2>Who’s at the table?</h2><button id="bFriends" class="go" style="width:100%;margin-top:12px">Play with friends</button><div id="seats"></div><div>Tap to seat a player or kick them out.</div><h3 style="margin:14px 0 0">Blinds</h3><div class="blinds"></div><div class="row" style="justify-content:space-between"><button id="bTalk"></button><button id="bBotsOk" class="go">Let’s play</button></div></dialog>
-<style>.bycode :is(#fStart,hr,label[for=fCodeIn],#fCodeIn){display:none!important}.bycode #fJoinForm{margin-top:14px}.bycode #fJoin{width:100%}#dFriends label{display:block;margin:12px 0 4px}#dFriends hr{border:0;border-top:3px dashed #ddd;margin:18px 0 6px}#fJoinForm{display:flex;gap:8px}#fCodeIn{text-transform:uppercase;letter-spacing:4px}#fCode{font:400 64px/1 "Lilita One",sans-serif;color:var(--hot);letter-spacing:8px;text-align:center;margin:10px 0 4px}#fNote{min-height:22px;margin:12px 0 0;color:#b00045;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#dFriends li span:first-child{display:none}#quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#quick button{font-size:15px;min-height:44px;padding:6px 12px}#fChat{display:flex;gap:8px}</style>
+<style>#bRoom{display:none!important}#bInvite{white-space:nowrap}@media(min-width:900px){#bInvite::after{content:' friends'}}
+/* phones: the game's name makes room for the Invite button */
+@media(max-width:480px){body:not(.net) header h1{display:none}body:not(.net) #bLobby{margin-right:auto}}
+.inviting :is(hr,label[for=fCodeIn],#fJoinForm),.making #fOut{display:none!important}.making #fNote{font:400 21px/1.3 "Lilita One",sans-serif;color:inherit;text-align:center;padding:14px 0}
+.bycode :is(#fStart,hr,label[for=fCodeIn],#fCodeIn){display:none!important}.bycode #fJoinForm{margin-top:14px}.bycode #fJoin{width:100%}#dFriends label{display:block;margin:12px 0 4px}#dFriends hr{border:0;border-top:3px dashed #ddd;margin:18px 0 6px}#fJoinForm{display:flex;gap:8px}#fCodeIn{text-transform:uppercase;letter-spacing:4px}#fCode{font:400 64px/1 "Lilita One",sans-serif;color:var(--hot);letter-spacing:8px;text-align:center;margin:10px 0 4px}#fNote{min-height:22px;margin:12px 0 0;color:#b00045;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#dFriends li span:first-child{display:none}#quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#quick button{font-size:15px;min-height:44px;padding:6px 12px}#fChat{display:flex;gap:8px}</style>
 <dialog id="dFriends"><h2>Play with friends</h2>
  <div id="fOut"><label for="fName">Your name</label><input id="fName" maxlength="12" autocomplete="off" placeholder="Your name"><button id="fStart" class="go" style="width:100%;margin-top:14px">Start a table</button><hr><label for="fCodeIn">Got a code?</label><form id="fJoinForm"><input id="fCodeIn" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button id="fJoin">Join</button></form></div>
  <div id="fIn" hidden><div id="fCode"></div><p id="fTip"></p><button id="fCopy" class="go" style="width:100%">Copy link</button><ol id="fList"></ol><div id="fHost"><div>Blinds</div><div class="blinds"></div></div><div class="row"><button id="fFill"></button><button id="fLeave"></button></div></div>
@@ -593,8 +597,13 @@ function friends(){fnote('');$('fOut').hidden=!!NET;$('fIn').hidden=!NET;if(NET)
 const WHY={'peer-unavailable':'No table with that code. Check it with your friend.',timeout:window.RELAY_ON?'Couldn’t get through. Try again in a minute, or try a different network.':'Couldn’t get through. The relay isn’t filled in on this copy yet.',load:'A game file is missing: peerjs.min.js has to sit next to index.html.','browser-incompatible':'This browser can’t do it. Try Chrome, Edge, Brave or Safari.',closed:'The table hung up. Try again.'};
 async function go(f){if(window.claude||/claude/.test(location.hostname)){fnote('Friends mode only works on the website version, not inside Claude.');return}
  if(T.phase!='idle'){fnote('Finish your hand first.');return}const b=[$('fStart'),$('fJoin')];b.forEach(x=>x.disabled=true);const n=cleanName($('fName').value);if(n)keepName(n);
- try{await f(n)}catch(e){fnote(e.message.startsWith('no:')?e.message.slice(3):WHY[e.message]||'Couldn’t connect. Check your internet and try again.')}b.forEach(x=>x.disabled=false);if(!NET)byCode(false)}
-$('bFriends').onclick=()=>{$('dBots').close();friends()};$('bRoom').onclick=friends;$('fDone').onclick=()=>$('dFriends').close();$('fStart').onclick=()=>go(openTable);
+ try{await f(n)}catch(e){fnote(e.message.startsWith('no:')?e.message.slice(3):WHY[e.message]||'Couldn’t connect. Check your internet and try again.')}b.forEach(x=>x.disabled=false);look('')}
+// the Invite button: one press gets you a code. The first time it asks your name, and in the middle of a round it waits for the end
+let inviteT=0;function look(c){byCode(false);for(const k of['inviting','making'])$('dFriends').classList.toggle(k,k==c);$('fStart').textContent=c=='inviting'?'Get my code':'Start a table'}
+function invite(){clearInterval(inviteT);friends();if(NET)return;if(!myName()){look('inviting');$('fName').focus();return}look('making');const free=()=>T.phase=='idle';if(free())return go(openTable);
+ fnote('Finish this hand and your code will pop up.');inviteT=setInterval(()=>{if(NET)return clearInterval(inviteT);if(!free()||[...document.querySelectorAll('dialog[open]')].some(d=>d.id!='dFriends'))return;clearInterval(inviteT);invite()},300)}
+$('bInvite').onclick=invite;
+$('bFriends').onclick=()=>{$('dBots').close();look('');friends()};$('bRoom').onclick=friends;$('fDone').onclick=()=>$('dFriends').close();$('fStart').onclick=()=>{if($('dFriends').classList.contains('inviting')){const n=cleanName($('fName').value);if(!n){fnote('Type a name first, so they know who invited them.');return}keepName(n);return invite()}go(openTable)};
 $('fJoinForm').onsubmit=e=>{e.preventDefault();const c=$('fCodeIn').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=4){fnote('Codes are four letters.');return}go(n=>joinTable(c,n||'Friend'))};
 $('fCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tableLink());$('fCopy').textContent='Copied!'}catch{fnote(tableLink())}};
 $('fLeave').onclick=()=>leave();$('fFill').onclick=()=>{if(!NET?.host)return;T.want=T.want.length?[]:Object.keys(BOTS);if(T.phase=='idle'){seatBots();push();countdown()}roster()};
@@ -604,7 +613,7 @@ new ResizeObserver(()=>{const u=U,k=TM;layout();if(V&&(Math.abs(u-U)>.002||k!=TM
 addEventListener('beforeunload',e=>{if(NET?.host&&humans().length>1)e.preventDefault()});addEventListener('pagehide',()=>{if(NET&&!NET.host)NET.send({t:'bye?'})});
 // came in with a code, from the lobby or a link: sit straight down. Without a name yet, that's the only thing it asks
 function byCode(on){$('dFriends').classList.toggle('bycode',on);$('fJoin').textContent=on?'Sit down':'Join'}
-$('fName').addEventListener('keydown',e=>{if(e.key=='Enter'&&$('dFriends').classList.contains('bycode'))$('fJoinForm').requestSubmit()});
+$('fName').addEventListener('keydown',e=>{if(e.key!='Enter')return;const c=$('dFriends').classList;if(c.contains('bycode'))$('fJoinForm').requestSubmit();else if(c.contains('inviting'))$('fStart').click()});
 {const c=(new URLSearchParams(location.search).get('table')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(c){$('fCodeIn').value=c;byCode(true);setTimeout(()=>{friends();if(myName())$('fJoinForm').requestSubmit();else $('fName').focus()},300)}}
 
 // ---------- the way back to the lobby (the page one folder up). Hosts have to close their table first
