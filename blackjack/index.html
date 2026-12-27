@@ -336,8 +336,8 @@ main:not([data-t]) .sum+.tag{margin-top:4px}
 <style>[data-t] .bot .face{width:calc(var(--u)*92);margin-bottom:calc(var(--u)*-1)}
 /* you, beside your cash */
 #self#self{bottom:6px;left:calc(50% - 378px);--sw:92px}@media(max-width:899px){#self#self{bottom:auto;top:-76px;left:calc(50% - 21px - min(22vw,150px));--sw:62px}}@media(max-width:599px){#self#self{left:78px;top:-60px;--sw:49px}}@media(max-width:899px){#mine{left:2px}}@media(max-height:539px){#self#self{display:none}}</style>
-<script src="../brains.js?v=12261201"></script><script src="../dress.js?v=12261201"></script><script src="../relay.js"></script>
-<script src="../talk.js?v=12261201"></script>
+<script src="../brains.js?v=12271140"></script><script src="../dress.js?v=12271140"></script><script src="../relay.js"></script>
+<script src="../talk.js?v=12271140"></script>
 <script>{
 const START=1000, MIN=5, CHIPS=[[5,'#d9531e'],[10,'#1779c9'],[50,'#d3006a'],[100,'#1a1a1a'],[500,'#7a2bbd']];
 // $5 is the smallest chip, so odd halves round to it: blackjack rounds up for the player, surrender gives back what it can
@@ -457,8 +457,8 @@ const BOTS={
  nelly:{name:'Nervous Nelly',ink:'#2f55c8',hue:280,about:'Bets the minimum, stands on 12.',bet:()=>10,play:t=>t<12?'hit':'stand'}};
 
 // ---------- sound
-let sound=load('sound',true),ac;
-function tone(f,t=0,d=.12,type='square',v=.06,to=f){if(!sound)return;try{ac??=new AudioContext();if(ac.state=='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}catch{}}
+let ac;const fxVol=()=>window.MUSIC?.fx()??1; // how loud comes from the Sound menu, which every game shares (music.js)
+function tone(f,t=0,d=.12,type='square',v=.06,to=f){v*=fxVol();if(v<.0003)return;try{ac??=new AudioContext();if(ac.state=='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}catch{}}
 const sfx={card:()=>tone(900,0,.06,'triangle',.12,260),chip:()=>{tone(2100,0,.05,'triangle',.09);tone(2900,.04,.06,'triangle',.07)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.16)),bj:()=>[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,i*.08,.2)),lose:()=>tone(260,0,.5,'sawtooth',.06,70),push:()=>{tone(392,0,.12);tone(392,.15,.12)}};
 
 // ---------- cards and state
@@ -720,14 +720,14 @@ function reset(){const k=S.seats,d=S.decks;S=fresh();S.seats=k;S.decks=S.shoeDec
 // ---------- leaderboard: each name keeps its best score
 function scores(me){const can=S.phase=='bet'&&!busy&&S.rounds>0&&S.bank>=MIN;$('bCash').hidden=!can;$('bCash').textContent='Cash out '+money(S.bank);
  $('cashTip').textContent=can?'Cash out to put your bank on the board and start a new run.':S.rounds?'Finish this hand first, then you can cash out here.':'Play a hand first, then you can cash out here.';
- const L=$('list');L.textContent='';const a=load('scores',[]);
+ BOARD.show('blackjack',()=>{const L=$('list');L.textContent='';const a=BOARD.list('blackjack');
  if(!a.length){const l=document.createElement('li');l.textContent='Nobody yet. Cash out to claim the top spot.';L.append(l)}
- a.forEach((s,i)=>{const l=document.createElement('li');if(s.n==me)l.className='me';for(const t of[i+1+'.',s.n,money(s.v)]){const e=document.createElement('span');e.textContent=t;l.append(e)}L.append(l)});tab('top');$('dScores').showModal()}
+ a.forEach((s,i)=>{const l=document.createElement('li');if(s.n==me)l.className='me';for(const t of[i+1+'.',s.n,money(s.v)]){const e=document.createElement('span');e.textContent=t;l.append(e)}L.append(l)})});tab('top');if(!$('dScores').open)$('dScores').showModal()}
 function tab(k){const top=k=='top';$('paneTop').hidden=!top;$('stats').hidden=top;$('tabTop').setAttribute('aria-pressed',top);$('tabStats').setAttribute('aria-pressed',!top);$('bWipe').hidden=top||!ST.rounds;$('bWipe').textContent='Reset stats';if(!top){$('bCash').hidden=true;showStats()}else $('bCash').hidden=!(S.phase=='bet'&&!busy&&S.rounds>0&&S.bank>=MIN)}
 $('tabTop').onclick=()=>tab('top');$('tabStats').onclick=()=>tab('stats');
 $('bWipe').onclick=()=>{if($('bWipe').textContent!='Really reset?'){$('bWipe').textContent='Really reset?';return}ST={...ZERO};store('stats',ST);tab('stats')};
-$('fCash').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n)return;const a=load('scores',[]),o=a.find(s=>s.n.toLowerCase()==n.toLowerCase());
- if(o)o.v=Math.max(o.v,S.bank);else a.push({n,v:S.bank});a.sort((x,y)=>y.v-x.v);store('scores',a.slice(0,10));myName()?store('name',n):keepName(n.slice(0,12));$('dCash').close();sfx.bj();reset();scores(o?o.n:n)};
+$('fCash').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n)return;const me=BOARD.add('blackjack',n,S.bank);
+ myName()?store('name',n):keepName(n.slice(0,12));$('dCash').close();sfx.bj();reset();scores(me)};
 
 // ---------- choosing bots
 function seats(){$('seats').innerHTML=Object.entries(BOTS).map(([k,b])=>{const on=S.seats.includes(k);return`<button data-k="${k}" aria-pressed="${on}">${face(b,k)}<span>${b.name}<small>${b.about}</small></span><b>${on?'In':'Out'}</b></button>`}).join('')}
@@ -785,7 +785,7 @@ $('bDeal').onclick=deal;$('bHit').onclick=hit;$('bStand').onclick=stand;$('bDbl'
 $('bCash').onclick=()=>{$('dScores').close();$('cashAmt').textContent=money(S.bank);$('name').value=myName();$('dCash').showModal()};
 $('bStay').onclick=()=>$('dCash').close();$('bScores').onclick=()=>scores();$('bClose').onclick=()=>$('dScores').close();
 $('bAgain').onclick=()=>{$('dBroke').close();if(NET)NET.send({t:'rebuy'});else reset()};$('dBroke').oncancel=e=>e.preventDefault();
-const snd=()=>{$('bSound').setAttribute('aria-pressed',sound);$('bSound').style.opacity=sound?1:.45};$('bSound').onclick=()=>{sound=!sound;store('sound',sound);snd();sfx.chip()};snd();
+
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();
  if(k=='h')hit();else if(k=='s')stand();else if(k=='d')dbl();else if(k=='r')surrender();else if(k=='p'){if(S.phase=='play')split()}else if(k=='enter'&&e.target.tagName!='BUTTON')deal();else if(CHIPS[k-1])addBet(CHIPS[k-1][0],tray(CHIPS[k-1][0]))});
 // the dealer watches your cursor
@@ -972,4 +972,4 @@ else if(S.phase=='post')after();
 else if(S.phase=='bet')sync();
 render();if(S.phase=='bet'&&S.bank<MIN)broke();
 }</script>
-</body></html>
+<script src="../board.js?v=12271140"></script><script src="../music.js?v=12271140" data-game="blackjack" data-keys="brainjack_"></script></body></html>

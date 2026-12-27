@@ -283,9 +283,9 @@ main[data-t]>:not(.fly){position:absolute!important;z-index:1}
 <style>[data-t] .plate .face{width:calc(var(--u)*92);bottom:calc(100% - var(--u)*1)}
 /* you, beside your cash */
 #self#self{bottom:10px;left:calc(50% - 399px);--sw:73px}@media(min-width:1180px){#self#self{left:calc(50% - 560px);--sw:88px}#cash{left:calc(50% - 420px)!important}}@media(max-width:1059px){#self#self{left:auto;right:calc(50% - 128px);bottom:calc(100% + 6px);--sw:58px}}@media(max-height:539px){#self#self{display:none}}</style>
-<script src="../brains.js?v=12261201"></script><script src="../dress.js?v=12261201"></script><script src="../relay.js"></script>
-<script src="../talk.js?v=12261201"></script>
-<script src="poker.js?v=12261201"></script>
+<script src="../brains.js?v=12271140"></script><script src="../dress.js?v=12271140"></script><script src="../relay.js"></script>
+<script src="../talk.js?v=12271140"></script>
+<script src="poker.js?v=12271140"></script>
 <script>{
 const START=1000,BLINDS=[[5,10],[10,20],[25,50],[50,100]];
 const $=i=>document.getElementById(i),money=n=>'$'+n.toLocaleString('en-US'),wait=ms=>new Promise(r=>setTimeout(r,ms)),pick=a=>a[Math.random()*a.length|0];
@@ -332,8 +332,8 @@ const SCENES=[
 let lastLine='';const dealerSay=t=>{$('say').textContent=t},say=k=>dealerSay(lastLine=pick(LINES[k].filter(l=>l!=lastLine)));
 
 // ---------- sound
-let sound=load('sound',true),ac;
-function tone(f,t=0,d=.12,type='square',v=.06,to=f){if(!sound)return;try{ac??=new AudioContext();if(ac.state=='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}catch{}}
+let ac;const fxVol=()=>window.MUSIC?.fx()??1; // how loud comes from the Sound menu, which every game shares (music.js)
+function tone(f,t=0,d=.12,type='square',v=.06,to=f){v*=fxVol();if(v<.0003)return;try{ac??=new AudioContext();if(ac.state=='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}catch{}}
 const sfx={card:()=>tone(900,0,.06,'triangle',.12,260),chip:()=>{tone(2100,0,.05,'triangle',.09);tone(2900,.04,.06,'triangle',.07)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.16)),bj:()=>[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,i*.08,.2)),lose:()=>tone(260,0,.5,'sawtooth',.06,70),push:()=>{tone(392,0,.12);tone(392,.15,.12)}};
 const slide=()=>{tone(1500,0,.05,'triangle',.08);tone(1900,.05,.05,'triangle',.08);tone(2300,.1,.06,'triangle',.08)},knock=()=>{tone(170,0,.06,'square',.05,90);tone(170,.11,.06,'square',.05,90)},yourTurn=()=>{tone(660,0,.09,'triangle',.1);tone(880,.1,.12,'triangle',.1)};
 
@@ -507,7 +507,7 @@ $('amt').oninput=raiseText;$('betRow').onclick=e=>{const q=e.target.closest('but
 $('bDeal').onclick=()=>{if(NET)send({t:'sit',on:!V.sit});else if(V.phase=='idle'){if(T.seats.length<2)return dealerSay('Alone? Even I’ve got standards. Seat somebody.');send({t:'deal'})}};$('bShow').onclick=()=>send({t:'show'});
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();if(k=='f')$('bFold').click();else if(k=='c')go1('call');else if(k=='r')$('bRaise').click();else if(k=='enter'&&e.target.tagName!='BUTTON'&&!NET)$('bDeal').click()});
 addEventListener('pointermove',e=>{const r=$('dealer').getBoundingClientRect(),dx=e.clientX-r.x-r.width*.44,dy=e.clientY-r.y-r.height*.52,m=Math.hypot(dx,dy)||1,k=Math.min(13,m/8);document.querySelectorAll('.iris').forEach(i=>i.setAttribute('transform',`translate(${dx/m*k} ${dy/m*k})`))});
-const snd=()=>{$('bSound').setAttribute('aria-pressed',sound);$('bSound').style.opacity=sound?1:.45};$('bSound').onclick=()=>{sound=!sound;store('sound',sound);snd();sfx.chip()};snd();
+
 
 // ---------- what beats what
 const EX=[['A','K','Q','J','10'],['7','7','7','7','2'],['K','K','K','5','5'],['A','J','8','6','3'],['9','8','7','6','5'],['Q','Q','Q','8','3'],['J','J','4','4','A'],['10','10','A','7','4'],['A','J','8','6','2']],KEEP=[5,4,5,5,5,3,4,2,1];
@@ -530,14 +530,14 @@ const ZERO={hands:0,vpip:0,won:0,net:0,pot:0,show:0,showWon:0,best:null,peak:STA
 function showStats(){const s=ST,pc=(a,b)=>b?Math.round(100*a/b)+'%':'–',row=(a,b)=>`<div class="pay"><span>${a}</span><b>${esc(b)}</b></div>`;$('stats').innerHTML=!s.hands?'<p>Nothing yet. Play a hand and the brain starts keeping score.</p>':`<div class="top3"><div><b>${s.hands.toLocaleString('en-US')}</b>hands</div><div><b>${pc(s.won,s.hands)}</b>won</div><div><b>${(s.net<0?'−':'+')+money(Math.abs(s.net))}</b>all time</div></div>`+row('Hands you played before the flop',pc(s.vpip,s.hands))+row('Showdowns won',`${s.showWon} of ${s.show}`)+row('Biggest pot won',money(s.pot))+row('Best winning hand',s.best?.n||'–')+row('Highest bank',money(s.peak))+row('Times gone broke',s.broke)}
 const canCash=()=>!NET&&T.phase=='idle'&&T.hands>0&&T.seats[0].bank>0;
 function scores(who){$('bCash').textContent='Cash out '+money(T.seats[0].bank);$('cashTip').textContent=canCash()?'Cash out to put your bank on the board and start a new run.':T.hands?'Finish this hand first, then you can cash out here.':'Play a hand first, then you can cash out here.';
- const L=$('list'),a=load('scores',[]);L.textContent='';if(!a.length){const l=document.createElement('li');l.textContent='Nobody yet. Cash out to claim the top spot.';L.append(l)}
- a.forEach((s,i)=>{const l=document.createElement('li');if(s.n==who)l.className='me';for(const t of[i+1+'.',s.n,money(s.v)]){const e=document.createElement('span');e.textContent=t;l.append(e)}L.append(l)});tab('top');if(!$('dScores').open)$('dScores').showModal()}
+ BOARD.show('poker',()=>{const L=$('list'),a=BOARD.list('poker');L.textContent='';if(!a.length){const l=document.createElement('li');l.textContent='Nobody yet. Cash out to claim the top spot.';L.append(l)}
+ a.forEach((s,i)=>{const l=document.createElement('li');if(s.n==who)l.className='me';for(const t of[i+1+'.',s.n,money(s.v)]){const e=document.createElement('span');e.textContent=t;l.append(e)}L.append(l)})});tab('top');if(!$('dScores').open)$('dScores').showModal()}
 function tab(k){const top=k=='top';$('paneTop').hidden=!top;$('stats').hidden=top;$('tabTop').setAttribute('aria-pressed',top);$('tabStats').setAttribute('aria-pressed',!top);$('bWipe').hidden=top||!ST.hands;$('bWipe').textContent='Reset stats';$('bCash').hidden=!top||!canCash();if(!top)showStats()}
 $('tabTop').onclick=()=>tab('top');$('tabStats').onclick=()=>tab('stats');$('bScores').onclick=()=>scores();$('bClose').onclick=()=>$('dScores').close();
 $('bWipe').onclick=()=>{if($('bWipe').textContent!='Really reset?'){$('bWipe').textContent='Really reset?';return}ST={...ZERO};store('stats',ST);tab('stats')};
 $('bCash').onclick=()=>{$('dScores').close();$('cashAmt').textContent=money(T.seats[0].bank);$('name').value=myName();$('dCash').showModal()};$('bStay').onclick=()=>$('dCash').close();
 function reset(){calm();T=table({want:T.want,sb:T.sb,bb:T.bb,btnAt:T.btnAt});seatBots();push();say('idle')}
-$('fCash').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n||!canCash())return;const v=T.seats[0].bank,a=load('scores',[]),o=a.find(s=>s.n.toLowerCase()==n.toLowerCase());if(o)o.v=Math.max(o.v,v);else a.push({n,v});a.sort((x,y)=>y.v-x.v);store('scores',a.slice(0,10));myName()?store('name',n):keepName(n.slice(0,12));$('dCash').close();sfx.bj();reset();scores(o?o.n:n)};
+$('fCash').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n||!canCash())return;const v=T.seats[0].bank,me=BOARD.add('poker',n,v);myName()?store('name',n):keepName(n.slice(0,12));$('dCash').close();sfx.bj();reset();scores(me)};
 function won(){if(NET||T.phase!='idle'||champ()!=T.seats[0]||document.querySelector('dialog[open]'))return;$('wonTxt').textContent=`Every bot is broke and you’ve got ${money(T.seats[0].bank)}. Cash out to put it on the Top 10, or keep your money and make them all buy back in.`;$('dWon').showModal()}
 $('bWonCash').onclick=()=>{$('dWon').close();$('bCash').onclick()};$('bWonMore').onclick=()=>{$('dWon').close();dealBack();begin()};
 function broke(){$('brokeTxt').textContent=NET?'Everyone saw that. The house will spot you another $1,000, and it will never let you forget it.':`You lasted ${T.hands} hand${T.hands==1?'':'s'}. Next time, cash out before you hit zero to make the board.`;$('bAgain').textContent=NET?'Buy back in':'Start a new run';setTimeout(()=>{if(!$('dBroke').open&&V.phase=='idle'&&me().bank<=0)$('dBroke').showModal()},2300)}
@@ -630,4 +630,4 @@ showName();$('bLobby').onclick=()=>{if(!leaveTable())return;if(inLobby)parent.po
 // ---------- pick up where a reload left off
 {const s=load('seat',null);T=s?.seats?.[0]?.me&&Array.isArray(s.want)?s:table();T.until=0;seatBots();
  for(const p of T.seats)for(const c of p.hole)seen.add(c.id+'u').add(c.id+'d');for(const c of T.board)seen.add(c.id+'u');push();settle();if(T.phase=='play')play()}
-}</script></body></html>
+}</script><script src="../board.js?v=12271140"></script><script src="../music.js?v=12271140" data-game="poker" data-keys="holdmybrain_"></script></body></html>
