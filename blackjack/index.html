@@ -218,8 +218,8 @@ dialog .row{justify-content:flex-end;margin-top:14px}
 <div class="book" data-book="sides" tabindex="0"></div>
 <div class="book" data-book="pays" tabindex="0"><div id="pays"></div></div><div class="row"><button id="bPaysOk" class="go">Got it</button></div></dialog>
 <dialog id="dDecks"><h2>How many decks?</h2><div id="decks"></div><div>A change starts with a fresh shuffle on the next deal.</div><div class="row"><button id="bDecksOk" class="go">Done</button></div></dialog>
-<dialog id="dScores"><div class="tabs"><button id="tabTop">Top 10</button><button id="tabStats">My stats</button></div><div id="paneTop"><ol id="list"></ol><p id="cashTip"></p></div><div id="stats" hidden></div><div class="row"><button id="bCash">Cash out</button><button id="bWipe">Reset stats</button><button id="bClose" class="go">Back to the table</button></div></dialog>
-<dialog id="dCash"><form id="fCash"><h2>Walk away with <span id="cashAmt"></span>?</h2><p>Your name goes on the board and a new run starts at $1,000.</p><input id="name" maxlength="14" aria-label="Your name" placeholder="Your name" autocomplete="off" required><div class="row"><button type="button" id="bStay">Keep playing</button><button class="go">Cash out</button></div></form></dialog>
+<dialog id="dScores"><div class="tabs"><button id="tabTop">Top 10</button><button id="tabStats">My stats</button></div><div id="paneTop"><ol id="list"></ol><p id="cashTip"></p></div><div id="stats" hidden></div><div class="row"><button id="bWipe">Reset stats</button><button id="bClose" class="go">Back to the table</button></div></dialog>
+<dialog id="dCash"><form id="fCash"><h2>Walk away with <span id="cashAmt"></span>?</h2><p>Your name goes on the Top 10 and a new run starts at $1,000. <b id="cashGain"></b></p><input id="name" maxlength="14" aria-label="Your name" placeholder="Your name" autocomplete="off" required><div class="row"><button type="button" id="bStay">Keep playing</button><button class="go">Cash out</button></div></form></dialog>
 <dialog id="dBroke"><h2>You're broke</h2><p id="brokeTxt"></p><div class="row"><button id="bAgain" class="go">Start a new run</button></div></dialog>
 
 <style>/* ---------- the casino look: a real table, gold trim, dark panels. Pictures live in table/ */
@@ -336,8 +336,8 @@ main:not([data-t]) .sum+.tag{margin-top:4px}
 <style>[data-t] .bot .face{width:calc(var(--u)*92);margin-bottom:calc(var(--u)*-1)}
 /* you, beside your cash */
 #self#self{bottom:6px;left:calc(50% - 378px);--sw:92px}@media(max-width:899px){#self#self{bottom:auto;top:-76px;left:calc(50% - 21px - min(22vw,150px));--sw:62px}}@media(max-width:599px){#self#self{left:78px;top:-60px;--sw:49px}}@media(max-width:899px){#mine{left:2px}}@media(max-height:539px){#self#self{display:none}}</style>
-<script src="../brains.js?v=12271140"></script><script src="../dress.js?v=12271140"></script><script src="../relay.js"></script>
-<script src="../talk.js?v=12271140"></script>
+<script src="../prizes.js?v=12271330"></script><script src="../brains.js?v=12271330"></script><script src="../dress.js?v=12271330"></script><script src="../relay.js"></script>
+<script src="../talk.js?v=12271330"></script>
 <script>{
 const START=1000, MIN=5, CHIPS=[[5,'#d9531e'],[10,'#1779c9'],[50,'#d3006a'],[100,'#1a1a1a'],[500,'#7a2bbd']];
 // $5 is the smallest chip, so odd halves round to it: blackjack rounds up for the player, surrender gives back what it can
@@ -718,12 +718,12 @@ function broke(){$('brokeTxt').textContent=`You lasted ${S.rounds} hand${S.round
 function reset(){const k=S.seats,d=S.decks;S=fresh();S.seats=k;S.decks=S.shoeDecks=d;sync();seen.clear();render();say('idle')}
 
 // ---------- leaderboard: each name keeps its best score
-function scores(me){const can=S.phase=='bet'&&!busy&&S.rounds>0&&S.bank>=MIN;$('bCash').hidden=!can;$('bCash').textContent='Cash out '+money(S.bank);
- $('cashTip').textContent=can?'Cash out to put your bank on the board and start a new run.':S.rounds?'Finish this hand first, then you can cash out here.':'Play a hand first, then you can cash out here.';
+function scores(me){
+ $('cashTip').textContent='Press Cash out at the top of the game to put your run on this board.';
  BOARD.show('blackjack',()=>{const L=$('list');L.textContent='';const a=BOARD.list('blackjack');
  if(!a.length){const l=document.createElement('li');l.textContent='Nobody yet. Cash out to claim the top spot.';L.append(l)}
  a.forEach((s,i)=>{const l=document.createElement('li');if(s.n==me)l.className='me';for(const t of[i+1+'.',s.n,money(s.v)]){const e=document.createElement('span');e.textContent=t;l.append(e)}L.append(l)})});tab('top');if(!$('dScores').open)$('dScores').showModal()}
-function tab(k){const top=k=='top';$('paneTop').hidden=!top;$('stats').hidden=top;$('tabTop').setAttribute('aria-pressed',top);$('tabStats').setAttribute('aria-pressed',!top);$('bWipe').hidden=top||!ST.rounds;$('bWipe').textContent='Reset stats';if(!top){$('bCash').hidden=true;showStats()}else $('bCash').hidden=!(S.phase=='bet'&&!busy&&S.rounds>0&&S.bank>=MIN)}
+function tab(k){const top=k=='top';$('paneTop').hidden=!top;$('stats').hidden=top;$('tabTop').setAttribute('aria-pressed',top);$('tabStats').setAttribute('aria-pressed',!top);$('bWipe').hidden=top||!ST.rounds;$('bWipe').textContent='Reset stats';if(!top)showStats()}
 $('tabTop').onclick=()=>tab('top');$('tabStats').onclick=()=>tab('stats');
 $('bWipe').onclick=()=>{if($('bWipe').textContent!='Really reset?'){$('bWipe').textContent='Really reset?';return}ST={...ZERO};store('stats',ST);tab('stats')};
 $('fCash').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n)return;const me=BOARD.add('blackjack',n,S.bank);
@@ -782,7 +782,7 @@ $('spot').onclick=()=>{if(S.phase!='bet'||busy)return;if(pick1!='main'){pick1='m
 $('bClear').onclick=()=>{fly($('ring'),$('mine'),100,2);S.bet=0;S.placed=[];S.side=noSide();pick1='main';render()};$('bAll').onclick=()=>{S.bet=Math.floor((S.bank-sideSum(S.side))/5)*5;S.placed=[];fly($('mine'),$('ring'),500,4);sfx.chip();render()};
 addEventListener('resize',()=>{if(busy)layout();else render()});new ResizeObserver(layout).observe(document.querySelector('main'));
 $('bDeal').onclick=deal;$('bHit').onclick=hit;$('bStand').onclick=stand;$('bDbl').onclick=dbl;$('bSurr').onclick=surrender;$('bSplit').onclick=split;$('bIns').onclick=()=>insure(true);$('bNoIns').onclick=()=>insure(false);
-$('bCash').onclick=()=>{$('dScores').close();$('cashAmt').textContent=money(S.bank);$('name').value=myName();$('dCash').showModal()};
+window.CASHOUT={now:()=>({v:S.bank,ok:S.phase=='bet'&&!busy&&S.rounds>0&&S.bank>=MIN,why:S.phase!='bet'||busy?'Finish this hand first, then you can cash out.':'Play a hand first, then you can cash out.'}),open(){$('cashAmt').textContent=money(S.bank);$('name').value=myName();$('dCash').showModal()}};
 $('bStay').onclick=()=>$('dCash').close();$('bScores').onclick=()=>scores();$('bClose').onclick=()=>$('dScores').close();
 $('bAgain').onclick=()=>{$('dBroke').close();if(NET)NET.send({t:'rebuy'});else reset()};$('dBroke').oncancel=e=>e.preventDefault();
 
@@ -972,4 +972,4 @@ else if(S.phase=='post')after();
 else if(S.phase=='bet')sync();
 render();if(S.phase=='bet'&&S.bank<MIN)broke();
 }</script>
-<script src="../board.js?v=12271140"></script><script src="../music.js?v=12271140" data-game="blackjack" data-keys="brainjack_"></script></body></html>
+<script src="../board.js?v=12271330"></script><script src="../music.js?v=12271330" data-game="blackjack" data-keys="brainjack_"></script></body></html>

@@ -93,8 +93,8 @@ dialog{--hot:#d3006a}dialog h2{font:400 40px/1 var(--tag)}dialog{max-height:94dv
 <h3>Nothing is ever “due”</h3><p>If red comes up eight times in a row, the next spin is still the same chance as always. The wheel doesn’t remember. The Last spins sign is just for fun.</p>
 <h3>Doubling after you lose</h3><p>It sounds like you can’t lose, since one win gets it all back. But lose seven in a row starting at $10 and you’re down $1,270. Watch Prof. Cortex try it.</p><p class="tip">Want your money to last? Bet small on red, black, odd or even. Want a story? Put it on one number.</p></div>
 <div class="row"><button id="bHandsOk" class="go">Got it</button></div></dialog>
-<dialog id="dScores"><div class="tabs"><button id="tabTop">Top 10</button><button id="tabStats">My stats</button></div><div id="paneTop"><ol id="list"></ol><p id="cashTip"></p></div><div id="stats" hidden></div><div class="row" style="flex-wrap:wrap"><button id="bCash">Cash out</button><button id="bWipe">Reset stats</button><button id="bClose" class="go">Back to the table</button></div></dialog>
-<dialog id="dCash"><form id="fCash"><h2>Walk away with <span id="cashAmt"></span>?</h2><p>Your name goes on the board and a new run starts at $1,000.</p><input id="name" maxlength="14" aria-label="Your name" placeholder="Your name" autocomplete="off" required><div class="row"><button type="button" id="bStay">Keep playing</button><button class="go">Cash out</button></div></form></dialog>
+<dialog id="dScores"><div class="tabs"><button id="tabTop">Top 10</button><button id="tabStats">My stats</button></div><div id="paneTop"><ol id="list"></ol><p id="cashTip"></p></div><div id="stats" hidden></div><div class="row" style="flex-wrap:wrap"><button id="bWipe">Reset stats</button><button id="bClose" class="go">Back to the table</button></div></dialog>
+<dialog id="dCash"><form id="fCash"><h2>Walk away with <span id="cashAmt"></span>?</h2><p>Your name goes on the Top 10 and a new run starts at $1,000. <b id="cashGain"></b></p><input id="name" maxlength="14" aria-label="Your name" placeholder="Your name" autocomplete="off" required><div class="row"><button type="button" id="bStay">Keep playing</button><button class="go">Cash out</button></div></form></dialog>
 <dialog id="dBroke"><h2>You’re broke</h2><p id="brokeTxt"></p><div class="row"><button id="bAgain" class="go">Start a new run</button></div></dialog>
 
 <style>/* ---------- the casino look: a neon table, gold trim, dark panels. Pictures live in table/ */
@@ -187,9 +187,9 @@ footer{position:relative;padding:12px 10px 14px;display:flex;flex-direction:colu
 <style>.p .face{width:calc(var(--u)*92);margin-bottom:calc(var(--u)*-1)}
 /* you, beside your cash */
 #self#self{bottom:6px;left:calc(50% - 400px);--sw:92px}@media(max-width:899px){#self#self{display:none}}@media(max-height:539px){#self#self{display:none}}</style>
-<script src="../brains.js?v=12271140"></script><script src="../dress.js?v=12271140"></script><script src="../relay.js"></script>
-<script src="../talk.js?v=12271140"></script>
-<script src="roulette.js?v=12271140"></script>
+<script src="../prizes.js?v=12271330"></script><script src="../brains.js?v=12271330"></script><script src="../dress.js?v=12271330"></script><script src="../relay.js"></script>
+<script src="../talk.js?v=12271330"></script>
+<script src="roulette.js?v=12271330"></script>
 <script>{
 const START=1000,CHIPS=[[5,'#d9531e'],[10,'#1779c9'],[50,'#d3006a'],[100,'#1a1a1a'],[500,'#7a2bbd']],SPIN=7200; // SPIN: how long the ball rolls, in milliseconds
 const $=i=>document.getElementById(i),money=n=>'$'+n.toLocaleString('en-US'),wait=ms=>new Promise(r=>setTimeout(r,ms)),pick=a=>a[Math.random()*a.length|0];
@@ -493,13 +493,13 @@ $('seats').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)retur
 const ZERO={spins:0,won:0,net:0,bet:0,best:0,straight:0,green:0,peak:START,broke:0,nums:{}};let ST={...ZERO,...load('stats',{})};ST.nums={...ST.nums};
 function showStats(){const s=ST,row=(a,b)=>`<div class="pay"><span>${a}</span><b>${esc(b)}</b></div>`,top=Object.entries(s.nums).sort((a,b)=>b[1]-a[1])[0];$('stats').innerHTML=!s.spins?'<p>Nothing yet. Play a spin and the brain starts keeping score.</p>':`<div class="top3"><div><b>${s.spins.toLocaleString('en-US')}</b>spins</div><div><b>${Math.round(100*s.won/s.spins)}%</b>won</div><div><b>${(s.net<0?'−':'+')+money(Math.abs(s.net))}</b>all time</div></div>`+row('Biggest win on one spin',money(s.best))+row('Times you hit the exact number',s.straight)+row('Times it landed on green',s.green)+row('Number that comes up most',label(+top[0])+' ('+top[1]+(top[1]==1?' time)':' times)'))+row('Total bet',money(s.bet))+row('Highest bank',money(s.peak))+row('Times gone broke',s.broke)+'<p>The wheel has no memory. A number that hasn’t come up in ages isn’t due.</p>'}
 const canCash=()=>!NET&&T.phase!='spin'&&T.hands>0&&T.seats[0].bank>=5;
-function scores(who){$('bCash').textContent='Cash out '+money(T.seats[0].bank);$('cashTip').textContent=canCash()?'Cash out to put your bank on the board and start a new run.':T.hands?'Wait for this spin, then you can cash out here.':'Play a spin first, then you can cash out here.';
+function scores(who){$('cashTip').textContent='Press Cash out at the top of the game to put your run on this board.';
  BOARD.show('roulette',()=>{const L=$('list'),a=BOARD.list('roulette');L.textContent='';if(!a.length){const l=document.createElement('li');l.textContent='Nobody yet. Cash out to claim the top spot.';L.append(l)}
  a.forEach((s,i)=>{const l=document.createElement('li');if(s.n==who)l.className='me';for(const t of[i+1+'.',s.n,money(s.v)]){const e=document.createElement('span');e.textContent=t;l.append(e)}L.append(l)})});tab('top');if(!$('dScores').open)$('dScores').showModal()}
-function tab(k){const top=k=='top';$('paneTop').hidden=!top;$('stats').hidden=top;$('tabTop').setAttribute('aria-pressed',top);$('tabStats').setAttribute('aria-pressed',!top);$('bWipe').hidden=top||!ST.spins;$('bWipe').textContent='Reset stats';$('bCash').hidden=!top||!canCash();if(!top)showStats()}
+function tab(k){const top=k=='top';$('paneTop').hidden=!top;$('stats').hidden=top;$('tabTop').setAttribute('aria-pressed',top);$('tabStats').setAttribute('aria-pressed',!top);$('bWipe').hidden=top||!ST.spins;$('bWipe').textContent='Reset stats';if(!top)showStats()}
 $('tabTop').onclick=()=>tab('top');$('tabStats').onclick=()=>tab('stats');$('bScores').onclick=()=>scores();$('bClose').onclick=()=>$('dScores').close();
 $('bWipe').onclick=()=>{if($('bWipe').textContent!='Really reset?'){$('bWipe').textContent='Really reset?';return}ST={...ZERO};store('stats',ST);tab('stats')};
-$('bCash').onclick=()=>{$('dScores').close();$('cashAmt').textContent=money(T.seats[0].bank);$('name').value=myName();$('dCash').showModal()};$('bStay').onclick=()=>$('dCash').close();
+window.CASHOUT={now:()=>({v:T.seats[0].bank,ok:canCash(),why:T.phase=='spin'?'Wait for this spin to finish, then you can cash out.':'Play a spin first, then you can cash out.'}),open(){$('cashAmt').textContent=money(T.seats[0].bank);$('name').value=myName();$('dCash').showModal()}};$('bStay').onclick=()=>$('dCash').close();
 function reset(){T=table({want:T.want,hist:T.hist});B={};LAST={};store('last',LAST);seatBots();push();say('idle');dribble()}
 $('fCash').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n||!canCash())return;const v=T.seats[0].bank,me=BOARD.add('roulette',n,v);myName()?store('name',n):keepName(n.slice(0,12));$('dCash').close();sfx.bj();reset();scores(me)};
 function broke(){$('brokeTxt').textContent=NET?'Everyone saw that. The house will spot you another $1,000, and it will never let you forget it.':`You lasted ${T.hands} spin${T.hands==1?'':'s'}. Next time, cash out before you hit zero to make the board.`;$('bAgain').textContent=NET?'Buy back in':'Start a new run';setTimeout(()=>{if(!$('dBroke').open&&V.phase!='spin'&&me().bank<5)$('dBroke').showModal()},2300)}
@@ -600,4 +600,4 @@ showName();$('bLobby').onclick=()=>{if(!leaveTable())return;if(inLobby)parent.po
 {const s=load('seat',null);T=s?.seats?.[0]?.me&&Array.isArray(s.want)&&['bet','spin','done'].includes(s.phase)?s:table();T.until=0;T.seats=T.seats.filter(p=>Number.isInteger(p.col));
  if(T.phase=='spin'){for(const p of T.seats){p.back=payout(p.bets,T.n);p.net=p.back-total(p.bets);p.bank+=p.back;p.ready=false}T.hist.unshift(T.n);T.hands++;T.phase='done'}else if(T.phase=='bet'&&okBets(T.seats[0].bets,T.seats[0].bank))B={...T.seats[0].bets};
  seatBots();push();fidget();if(T.phase=='bet')dribble();document.fonts?.load('20px "Lilita One"').then(()=>drawBets())}
-}</script><script src="../board.js?v=12271140"></script><script src="../music.js?v=12271140" data-game="roulette" data-keys="braindrain_"></script></body></html>
+}</script><script src="../board.js?v=12271330"></script><script src="../music.js?v=12271330" data-game="roulette" data-keys="braindrain_"></script></body></html>

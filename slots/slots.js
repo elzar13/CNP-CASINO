@@ -8,7 +8,7 @@ const JACKPOTS={toot:100,ripper:250,stinker:1000,bigone:10000};
 const HOUSES={1:[[5,80],[10,32],[15,6],[20,2]],2:[[15,60],[20,32],[30,14],[40,6],[60,2]],3:[[70,62],[100,28],[150,11],[250,4.5],[400,1.5],['toot',2.5],['ripper',1.8],['stinker',.3],['bigone',.03]]};
 const EXTRA=3; // this many cans in one free spin adds a spin
 const WHEEL=['mega','mansions','run','ripper','mega','run','toot','mansions','stinker','run','mega','bigone']; // the slices, clockwise
-const ODDS={mega:38,mansions:9,run:26,toot:21,ripper:4.8,stinker:1.1,bigone:.1}; // out of 100
+const ODDS={mega:40,mansions:7,run:26,toot:21,ripper:4.8,stinker:1.1,bigone:.1}; // out of 100
 // the reels, top to bottom. C runs in stacks, which is how six can land at once
 const REELS=[
  'QEKANJQAJCCCQPKJNTPQSLKSNEKNQPSLJTKJANPSAC',
@@ -54,8 +54,8 @@ function bonus(kind,start,r){
  const first=f.slice(),reels=kind=='mansions'?FEW:kind=='run'?RUN:COOL;
  while(left>0&&steps.length<30){left--;const l=land(r,reels),w=wins(l.grid),cans=where(l.grid,'C'),pl=where(l.grid,'L'),slides=[],gifts=[],full=cans.filter(i=>f[i]==3);
   cans.forEach(i=>up(i,kind=='mansions'?3:undefined));
-  // a can on a mansion can't build any higher, so it goes to another spot: a house that isn't a mansion yet, or a new outhouse if there are none
-  for(const from of full){const at=k=>f.reduce((a,v,i)=>(k(v)&&a.push(i),a),[]);let to=at(v=>v==1||v==2);if(!to.length)to=at(v=>!v);if(!to.length)break;const i=to[int(r,to.length)];up(i);gifts.push({from,to:i,lv:f[i]})}
+  // a can on a mansion can't build any higher, so it goes to another spot: a house that isn't a mansion yet, or a new outhouse if there are none. In Mansions it's always a new mansion
+  for(const from of full){const at=k=>f.reduce((a,v,i)=>(k(v)&&a.push(i),a),[]);let to=at(v=>v==1||v==2);if(!to.length)to=at(v=>!v);if(!to.length)break;const i=to[int(r,to.length)];up(i,kind=='mansions'?3:undefined);gifts.push({from,to:i,lv:f[i]})}
   for(const i of pl)slides.push(run(i));
   const extra=cans.length>=EXTRA?1:0;left+=extra;const p=sum(w);pay+=p;steps.push({...l,wins:w,pay:p,cans,gifts,slides,frames:f.slice(),extra,left})}
  const homes=[];f.forEach((lv,i)=>{if(lv){const v=pick(r,HOUSES[lv]);homes.push({i,lv,jack:JACKPOTS[v]?v:'',pay:JACKPOTS[v]??v})}});

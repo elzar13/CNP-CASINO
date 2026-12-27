@@ -208,7 +208,7 @@ async function jackpot(k,v){say('jack');$('j-'+k).classList.add('hit');fart(1.2,
 const TELL={street:['The street!','Cans build houses. Then he blows them down'],mega:['Mega Can!','One giant can, then 6 free spins'],mansions:['Mansions!','Every can is a mansion'],run:['Plunger Run!','Plungers build on every spot they touch']};
 const raise=(i,lv)=>{if(frames[i]!=lv){frames[i]=lv;popAt[i]=now();spark(...MID(i),9,lv==3?GOLD:lv==2?['#fff','#ff5fc8','#d6eef8']:['#a85e2a','#ffb457','#fff']);sfx.up(lv)}else{popAt[i]=now();sfx.can(6)}};
 // a can on a mansion can't build any higher, so its upgrade flies off to another spot
-let fly=null;async function gift(g){const[X,Z]=MID(g.from),[a,c]=MID(g.to);popAt[g.from]=now();spark(X,Z,14,GOLD);sfx.can(9);tell(g.lv==1?'Mansion’s full! You get a new outhouse.':'Mansion’s full! The upgrade goes to another house.');say('full');await hold(520);sfx.whoosh();const t=now(),up=Math.min(150,60+Math.hypot(a-X,c-Z)*.25);
+let fly=null;async function gift(g,mans){const[X,Z]=MID(g.from),[a,c]=MID(g.to);popAt[g.from]=now();spark(X,Z,14,GOLD);sfx.can(9);tell(mans?'Mansion’s full! You get another mansion.':g.lv==1?'Mansion’s full! You get a new outhouse.':'Mansion’s full! The upgrade goes to another house.');say('full');await hold(520);sfx.whoosh();const t=now(),up=Math.min(150,60+Math.hypot(a-X,c-Z)*.25);
  await frameWait(()=>{const k=clamp((now()-t)/(620*SLOW)),e=k*k*(3-2*k);fly={x:X+(a-X)*e,y:Z+(c-Z)*e-up*Math.sin(Math.PI*k),r:k*TAU};if(!calm.matches)spark(fly.x,fly.y,1,GOLD);return k>=1});fly=null;raise(g.to,g.lv);shake(7);spark(a,c,20,GOLD);await hold(750)}
 async function slides(list){for(const r of list){slide={r:r[0],x:MID(r[0])[0]};sfx.whoosh();await hold(260);for(const i of r){const X=MID(i)[0],x0=slide.x,t=now();await frameWait(()=>{const k=clamp((now()-t)/(300*SLOW));slide.x=x0+(X-x0)*k;return k>=1});raise(i,Math.min(3,frames[i]+1))}const t=now(),x0=slide.x;await frameWait(()=>{slide.x=x0+(now()-t)*1.6;return now()-t>260});slide=null;await hold(250)}}
 async function bonus(B,from){mode='bonus';stopWins();frames=Array(15).fill(0);const base=earned;let sum=0;say(B.kind);lit=new Set(from);ask('');big={a:TELL[B.kind][0],b:TELL[B.kind][1],t:now(),c:'#ffd84a'};sfx.fan();fart(.7,.35,120);flashy('#c8f76a',.3);tell('You get 6 free spins!');await hold(2200);tell('6 free spins. Press Start when you’re ready.');await ready('Start');big=null;lit=null;scene='street';left=6;await hold(500);
@@ -217,7 +217,7 @@ async function bonus(B,from){mode='bonus';stopWins();frames=Array(15).fill(0);co
  await hold(700);const strips=B.kind=='mansions'?Slots.FEW:B.kind=='run'?Slots.RUN:Slots.COOL;let n=0;
  for(const s of B.steps){tell(left==1?'Last free spin. Press Spin.':left+' free spins left. Press Spin.');await ready('Spin');left=Math.max(0,left-1);tell(left?'':'This is the last one…');ask('Stop');if(n++%2)say('build');await roll(s,strips,false);ask('');
   const full=new Set((s.gifts||[]).map(g=>g.from));for(const i of s.cans)if(!full.has(i)){raise(i,B.kind=='mansions'?3:Math.min(3,frames[i]+1));await hold(430)}
-  for(const g of s.gifts||[])await gift(g);
+  for(const g of s.gifts||[])await gift(g,B.kind=='mansions');
   await slides(s.slides);
   frames=s.frames.slice();
   if(s.extra){await hold(250);left+=s.extra;tell(s.cans.length+' cans! You get another spin.');label={s:'+1 spin!',c:'#b9f55a',z:Y.L[3]*.8,t:now()};sfx.win(5);shake(8);flashy('#b9f55a',.25);await hold(1900);label=null}
@@ -236,7 +236,7 @@ function blast(){fart(2.4,.75,78);sfx.boom();shake(26);flashy('#a6ff3a',.3);cons
 // ---------- one turn
 let press=null,cue=null,earned=0;const ask=t=>{$('spin').textContent=t||'…';$('spin').classList.toggle('go',!!press)};
 // waits for the player, as long as it takes. If they wander off he complains
-async function ready(t,line='nag'){ask('');await hold(300);skip=false;const z=setInterval(()=>{if(!document.hidden)say(line)},9000);await new Promise(r=>{press=()=>{press=cue=null;r()};cue={s:{Spin:'Press to spin','Spin it':'Press to spin the wheel',Start:'Press to start'}[t]||t,t:now()};ask(t)});clearInterval(z);skip=false;sfx.click();ask('')}
+async function ready(t,line='nag'){ask('');await hold(300);skip=false;if(t=='Spin'&&now()-early<450){early=-1e9;sfx.click();return}const z=setInterval(()=>{if(!document.hidden)say(line)},9000);await new Promise(r=>{press=()=>{press=cue=null;r()};cue={s:{Spin:'Press to spin','Spin it':'Press to spin the wheel',Start:'Press to start'}[t]||t,t:now()};ask(t)});clearInterval(z);skip=false;sfx.click();ask('')}
 async function spin(){if(busy)return;if(document.querySelector('dialog[open]'))return;if(M.bank<M.bet){setAuto(false);if(M.bank<BETS[0])return broke();say('poor');tell('Not enough cash for that bet. Try a smaller one.');return}
  busy=true;stopWins();label=null;homes=null;frames=Array(15).fill(0);mode='base';M.bank=cents(M.bank-M.bet);const res=(window.BF_TEST?.shift?.())||Slots.spin();M.owed=cents(res.total*M.bet/10);save();shown=M.bank;earned=0;setWin(0,1);paint();ask('Stop');tell(TIP);if(Math.random()<.18)say('spin');
  try{await roll(res,Slots.REELS,auto);
@@ -245,19 +245,23 @@ async function spin(){if(busy)return;if(document.querySelector('dialog[open]'))r
  if(res.todo.length)setAuto(false);for(const td of res.todo){if(td.type=='wheel')await theWheel(td);else{ask('');say('street');sfx.win(5);tell(td.from.length+' gold cans!');lit=new Set(td.from);await hold(1700);await bonus(td.bonus,td.from)}mode='base'}
  }catch(e){console.error(e)}
  M.bank=cents(M.bank+M.owed);const total=M.owed;M.owed=0;save();ST.spins++;ST.best=Math.max(ST.best,total);store('stats',ST);mode='base';scene='wheel';homes=null;frames=Array(15).fill(0);big=mega=slide=tease=press=cue=null;wheel.go=false;wheel.zoom=1;left=null;pose('idle');winShown=total;setWin(total,1);if(res.todo.length)tell('You won '+money(total)+'!');$('live').textContent=total?'You won '+money(total):'No win';
- busy=false;ask('Spin');paint();if(res.todo.length)setAuto(false);if(M.bank<BETS[0]){setAuto(false);setTimeout(broke,900)}else if(M.bank<M.bet){setAuto(false);while(M.bank<M.bet)M.bet=BETS[BETS.indexOf(M.bet)-1];save();paint();tell('Bet lowered to '+money(M.bet))}
+ busy=false;rested=now();ask('Spin');paint();if(res.todo.length)setAuto(false);if(M.bank<BETS[0]){setAuto(false);setTimeout(broke,900)}else if(M.bank<M.bet){setAuto(false);while(M.bank<M.bet)M.bet=BETS[BETS.indexOf(M.bet)-1];save();paint();tell('Bet lowered to '+money(M.bet))}
  if(auto)setTimeout(()=>auto&&spin(),res.pay?250:120)}
 const setAuto=v=>{auto=v;$('auto').classList.toggle('on',v);$('auto').textContent=v?'Stop':'Auto';$('auto').setAttribute('aria-pressed',v)};
-const hit=()=>{AU();if(press)press();else if(busy)skip=true;else spin()};
-$('spin').onclick=hit;$('bg').onclick=()=>{if(busy)hit()};$('auto').onclick=()=>{AU();setAuto(!auto);if(auto&&!busy)spin()};
+let rested=-1e9,early=-1e9;const hit=()=>{AU();if(press)press();else if(busy){skip=true;early=now()}else spin()};
+$('spin').onclick=hit;
+// the reels are a button too: pressing them always does what the Spin button does. The room around them doesn't, so a stray click never costs a bet
+const onReels=e=>{const r=$('bg').getBoundingClientRect(),x=(e.clientX-r.left)*Y.W/r.width,y=(e.clientY-r.top)*Y.H/r.height,[a,c,w,h]=Y.L;return x>=a&&x<=a+w*5&&y>=c&&y<=c+h*3};
+$('bg').onclick=e=>{if(busy)hit();else if(onReels(e)&&now()-rested>300)hit()};$('bg').onpointermove=e=>{$('bg').style.cursor=onReels(e)?'pointer':''};
+$('auto').onclick=()=>{AU();setAuto(!auto);if(auto&&!busy)spin()};
 const bet=d=>{if(busy)return;M.bet=BETS[clamp(BETS.indexOf(M.bet)+d,0,BETS.length-1)];save();sfx.click();paint()};$('less').onclick=()=>bet(-1);$('more').onclick=()=>bet(1);
 addEventListener('keydown',e=>{if((e.code!='Space'&&e.code!='Enter')||e.repeat||e.target.closest?.('button,input,dialog'))return;e.preventDefault();hit()});
 
 // ---------- windows
 document.querySelectorAll('[data-x]').forEach(q=>q.onclick=()=>q.closest('dialog').close());
 $('bPays').onclick=()=>{$('ptBet').textContent=money(M.bet);$('pt').innerHTML=Object.entries(Slots.PAYS).map(([k,p])=>`<div><img src="art/${ART[k]}.webp" alt="${NAME[k]}"><span>5 pays <b>${money(p[2]*M.bet/10)}</b><br>4 pays <b>${money(p[1]*M.bet/10)}</b><br>3 pays <b>${money(p[0]*M.bet/10)}</b></span></div>`).join('');$('odds').textContent=Object.entries(Slots.ODDS).map(([k,v])=>`${{mega:'Mega Can',mansions:'Mansions',run:'Plunger Run',toot:'Toot',ripper:'Ripper',stinker:'Stinker',bigone:'The Big One'}[k]} ${v}%`).join(', ');$('dPays').showModal()};
-function scores(){BOARD.show('slots',()=>{const L=$('list'),a=BOARD.list('slots');L.textContent='';(a.length?a:[{n:'Nobody yet. Cash out to claim the top spot.',v:0}]).forEach((s,i)=>{const l=document.createElement('li');for(const[g,t]of[['span',a.length?i+1+'.':''],['span',s.n],['b',a.length?money(s.v):'']]){const e=document.createElement(g);e.textContent=t;l.append(e)}L.append(l)})});const ok=!busy&&M.bank>START;$('cashGo').disabled=$('name').disabled=!ok;$('name').value||=myName();$('cashTxt').textContent=busy?'Finish this spin first.':ok?`Put your ${money(M.bank)} on the board and start again with ${money(START)}.`:`Get above ${money(START)} and you can cash out onto the board.`;if(!$('dScores').open)$('dScores').showModal()}
-$('bScores').onclick=scores;$('fCash').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim().slice(0,12);if(!n||busy||M.bank<=START)return;BOARD.add('slots',n,M.bank);if(!myName())try{localStorage.setItem('cnp_name',JSON.stringify(n))}catch{}M.bank=START;M.bet=BET0;save();paint();sfx.fan();scores()};
+function scores(){BOARD.show('slots',()=>{const L=$('list'),a=BOARD.list('slots');L.textContent='';(a.length?a:[{n:'Nobody yet. Cash out to claim the top spot.',v:0}]).forEach((s,i)=>{const l=document.createElement('li');for(const[g,t]of[['span',a.length?i+1+'.':''],['span',s.n],['b',a.length?money(s.v):'']]){const e=document.createElement(g);e.textContent=t;l.append(e)}L.append(l)})});if(!$('dScores').open)$('dScores').showModal()}
+$('bScores').onclick=scores;window.CASHOUT={now:()=>({v:M.bank,ok:!busy&&!auto&&ST.spins>0&&M.bank>=BETS[0],why:busy||auto?'Let this spin finish and turn Auto off, then you can cash out.':'Play a spin first, then you can cash out.'}),open(){$('cashAmt').textContent=money(M.bank);$('name').value=myName();$('dCash').showModal()}};$('fCash').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim().slice(0,12);if(!n||busy)return;$('dCash').close();BOARD.add('slots',n,M.bank);if(!myName())try{localStorage.setItem('cnp_name',JSON.stringify(n))}catch{}M.bank=START;M.bet=BET0;save();paint();sfx.fan();scores()};
 const broke=()=>{if(!$('dBroke').open&&!busy)$('dBroke').showModal()};$('dBroke').onclose=()=>{if(M.bank<BETS[0]){M.bank=START;M.bet=BET0;save();paint();sfx.win(4)}};$('again').onclick=()=>$('dBroke').close();
 SELF($('stage')); // you, beside the machine
 // ---------- the way back to the lobby, the same as the other games

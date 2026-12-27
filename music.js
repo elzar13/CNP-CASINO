@@ -52,7 +52,7 @@ function wire(btn){document.head.append(css);const P=document.createElement('div
  addEventListener('storage',()=>{Object.assign(fxs,read('cnp_fx',{}));dispatchEvent(new Event('cnp:fx'));show()});addEventListener('pageshow',show);show()}
 
 addEventListener('message',e=>{if(GAME){if(e.source==parent&&parent!=window&&e.data=='cnp:hello'){inside=true;run++;cur?.stop();cur=null}}else if(e.source!=window&&e.source&&[...document.querySelectorAll('iframe')].some(f=>f.contentWindow==e.source)){if(e.data=='cnp:tap')tap();else if(e.data?.cnp=='music')change({on:!!e.data.on,vol:Math.max(.05,Math.min(1,+e.data.vol||.5))})}});
-return{fx,room(r){room=r;want=true;sync()},wire,get now(){return{room,on:set.on,vol:set.vol,playing:cur?.s||'',at:cur?.where(),inside,tapped}}}})();
+return{fx,ding:blip,room(r){room=r;want=true;sync()},wire,get now(){return{room,on:set.on,vol:set.vol,playing:cur?.s||'',at:cur?.where(),inside,tapped}}}})();
 if(document.currentScript.dataset.game){const s=document.currentScript;window.MUSIC=MUSIC;MUSIC.wire(document.getElementById('bSound'));
  // sitting at a table without the lobby around it, like from a friend's link: the table plays its own song
  MUSIC.room(s.dataset.game)}

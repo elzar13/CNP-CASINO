@@ -192,8 +192,8 @@ dialog{--hot:#d3006a}dialog h2{font:400 40px/1 var(--tag)}dialog{max-height:94dv
 <div class="book" data-book="pots" tabindex="0"><h3>You can only win what you can match</h3><p>Go all in with $400 and you can win up to $400 from each player, no matter how much more they bet. And nobody can take more from you than they have. If you bet $9,000 at somebody with $1,000, only $1,000 is really in play. The rest comes back to you.</p>
 <h3>Side pots</h3><p>When somebody is all in and the others keep betting, the extra goes into a separate side pot. The all-in player can’t win that part. So two people can win chips in the same hand:</p><dl><dt>Meatball</dt><dd>All in for $410</dd><dt>Big Lobe</dt><dd>Puts in $520</dd><dt>You</dt><dd>Put in $520</dd></dl>
 <ol class="steps"><li><b>Main pot: $1,230.</b> That’s $410 from each of the three. The best hand of all three wins it.</li><li><b>Side pot: $220.</b> That’s the extra $110 from you and from Big Lobe. Only you two can win it, even if Meatball has the best hand at the table.</li></ol><p>If Meatball has the best hand, he takes the main pot. Then you and Big Lobe compare cards for the side pot.</p></div><div class="row"><button id="bHandsOk" class="go">Got it</button></div></dialog>
-<dialog id="dScores"><div class="tabs"><button id="tabTop">Top 10</button><button id="tabStats">My stats</button></div><div id="paneTop"><ol id="list"></ol><p id="cashTip"></p></div><div id="stats" hidden></div><div class="row" style="flex-wrap:wrap"><button id="bCash">Cash out</button><button id="bWipe">Reset stats</button><button id="bClose" class="go">Back to the table</button></div></dialog>
-<dialog id="dCash"><form id="fCash"><h2>Walk away with <span id="cashAmt"></span>?</h2><p>Your name goes on the board and a new run starts at $1,000.</p><input id="name" maxlength="14" aria-label="Your name" placeholder="Your name" autocomplete="off" required><div class="row"><button type="button" id="bStay">Keep playing</button><button class="go">Cash out</button></div></form></dialog>
+<dialog id="dScores"><div class="tabs"><button id="tabTop">Top 10</button><button id="tabStats">My stats</button></div><div id="paneTop"><ol id="list"></ol><p id="cashTip"></p></div><div id="stats" hidden></div><div class="row" style="flex-wrap:wrap"><button id="bWipe">Reset stats</button><button id="bClose" class="go">Back to the table</button></div></dialog>
+<dialog id="dCash"><form id="fCash"><h2>Walk away with <span id="cashAmt"></span>?</h2><p>Your name goes on the Top 10 and a new run starts at $1,000. <b id="cashGain"></b></p><input id="name" maxlength="14" aria-label="Your name" placeholder="Your name" autocomplete="off" required><div class="row"><button type="button" id="bStay">Keep playing</button><button class="go">Cash out</button></div></form></dialog>
 <dialog id="dWon"><h2>You cleaned them out</h2><p id="wonTxt"></p><div class="row" style="flex-wrap:wrap"><button id="bWonCash">Cash out</button><button id="bWonMore" class="go">New game</button></div></dialog>
 <dialog id="dBroke"><h2>You’re broke</h2><p id="brokeTxt"></p><div class="row"><button id="bAgain" class="go">Start a new run</button></div></dialog>
 
@@ -283,9 +283,9 @@ main[data-t]>:not(.fly){position:absolute!important;z-index:1}
 <style>[data-t] .plate .face{width:calc(var(--u)*92);bottom:calc(100% - var(--u)*1)}
 /* you, beside your cash */
 #self#self{bottom:10px;left:calc(50% - 399px);--sw:73px}@media(min-width:1180px){#self#self{left:calc(50% - 560px);--sw:88px}#cash{left:calc(50% - 420px)!important}}@media(max-width:1059px){#self#self{left:auto;right:calc(50% - 128px);bottom:calc(100% + 6px);--sw:58px}}@media(max-height:539px){#self#self{display:none}}</style>
-<script src="../brains.js?v=12271140"></script><script src="../dress.js?v=12271140"></script><script src="../relay.js"></script>
-<script src="../talk.js?v=12271140"></script>
-<script src="poker.js?v=12271140"></script>
+<script src="../prizes.js?v=12271330"></script><script src="../brains.js?v=12271330"></script><script src="../dress.js?v=12271330"></script><script src="../relay.js"></script>
+<script src="../talk.js?v=12271330"></script>
+<script src="poker.js?v=12271330"></script>
 <script>{
 const START=1000,BLINDS=[[5,10],[10,20],[25,50],[50,100]];
 const $=i=>document.getElementById(i),money=n=>'$'+n.toLocaleString('en-US'),wait=ms=>new Promise(r=>setTimeout(r,ms)),pick=a=>a[Math.random()*a.length|0];
@@ -529,17 +529,17 @@ $('seats').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)retur
 const ZERO={hands:0,vpip:0,won:0,net:0,pot:0,show:0,showWon:0,best:null,peak:START,broke:0};let ST={...ZERO,...load('stats',{})};
 function showStats(){const s=ST,pc=(a,b)=>b?Math.round(100*a/b)+'%':'–',row=(a,b)=>`<div class="pay"><span>${a}</span><b>${esc(b)}</b></div>`;$('stats').innerHTML=!s.hands?'<p>Nothing yet. Play a hand and the brain starts keeping score.</p>':`<div class="top3"><div><b>${s.hands.toLocaleString('en-US')}</b>hands</div><div><b>${pc(s.won,s.hands)}</b>won</div><div><b>${(s.net<0?'−':'+')+money(Math.abs(s.net))}</b>all time</div></div>`+row('Hands you played before the flop',pc(s.vpip,s.hands))+row('Showdowns won',`${s.showWon} of ${s.show}`)+row('Biggest pot won',money(s.pot))+row('Best winning hand',s.best?.n||'–')+row('Highest bank',money(s.peak))+row('Times gone broke',s.broke)}
 const canCash=()=>!NET&&T.phase=='idle'&&T.hands>0&&T.seats[0].bank>0;
-function scores(who){$('bCash').textContent='Cash out '+money(T.seats[0].bank);$('cashTip').textContent=canCash()?'Cash out to put your bank on the board and start a new run.':T.hands?'Finish this hand first, then you can cash out here.':'Play a hand first, then you can cash out here.';
+function scores(who){$('cashTip').textContent='Press Cash out at the top of the game to put your run on this board.';
  BOARD.show('poker',()=>{const L=$('list'),a=BOARD.list('poker');L.textContent='';if(!a.length){const l=document.createElement('li');l.textContent='Nobody yet. Cash out to claim the top spot.';L.append(l)}
  a.forEach((s,i)=>{const l=document.createElement('li');if(s.n==who)l.className='me';for(const t of[i+1+'.',s.n,money(s.v)]){const e=document.createElement('span');e.textContent=t;l.append(e)}L.append(l)})});tab('top');if(!$('dScores').open)$('dScores').showModal()}
-function tab(k){const top=k=='top';$('paneTop').hidden=!top;$('stats').hidden=top;$('tabTop').setAttribute('aria-pressed',top);$('tabStats').setAttribute('aria-pressed',!top);$('bWipe').hidden=top||!ST.hands;$('bWipe').textContent='Reset stats';$('bCash').hidden=!top||!canCash();if(!top)showStats()}
+function tab(k){const top=k=='top';$('paneTop').hidden=!top;$('stats').hidden=top;$('tabTop').setAttribute('aria-pressed',top);$('tabStats').setAttribute('aria-pressed',!top);$('bWipe').hidden=top||!ST.hands;$('bWipe').textContent='Reset stats';if(!top)showStats()}
 $('tabTop').onclick=()=>tab('top');$('tabStats').onclick=()=>tab('stats');$('bScores').onclick=()=>scores();$('bClose').onclick=()=>$('dScores').close();
 $('bWipe').onclick=()=>{if($('bWipe').textContent!='Really reset?'){$('bWipe').textContent='Really reset?';return}ST={...ZERO};store('stats',ST);tab('stats')};
-$('bCash').onclick=()=>{$('dScores').close();$('cashAmt').textContent=money(T.seats[0].bank);$('name').value=myName();$('dCash').showModal()};$('bStay').onclick=()=>$('dCash').close();
+window.CASHOUT={now:()=>({v:T.seats[0].bank,ok:canCash(),why:T.phase!='idle'?'Finish this hand first, then you can cash out.':'Play a hand first, then you can cash out.'}),open(){$('cashAmt').textContent=money(T.seats[0].bank);$('name').value=myName();$('dCash').showModal()}};$('bStay').onclick=()=>$('dCash').close();
 function reset(){calm();T=table({want:T.want,sb:T.sb,bb:T.bb,btnAt:T.btnAt});seatBots();push();say('idle')}
 $('fCash').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n||!canCash())return;const v=T.seats[0].bank,me=BOARD.add('poker',n,v);myName()?store('name',n):keepName(n.slice(0,12));$('dCash').close();sfx.bj();reset();scores(me)};
 function won(){if(NET||T.phase!='idle'||champ()!=T.seats[0]||document.querySelector('dialog[open]'))return;$('wonTxt').textContent=`Every bot is broke and you’ve got ${money(T.seats[0].bank)}. Cash out to put it on the Top 10, or keep your money and make them all buy back in.`;$('dWon').showModal()}
-$('bWonCash').onclick=()=>{$('dWon').close();$('bCash').onclick()};$('bWonMore').onclick=()=>{$('dWon').close();dealBack();begin()};
+$('bWonCash').onclick=()=>{$('dWon').close();CASHOUT.open()};$('bWonMore').onclick=()=>{$('dWon').close();dealBack();begin()};
 function broke(){$('brokeTxt').textContent=NET?'Everyone saw that. The house will spot you another $1,000, and it will never let you forget it.':`You lasted ${T.hands} hand${T.hands==1?'':'s'}. Next time, cash out before you hit zero to make the board.`;$('bAgain').textContent=NET?'Buy back in':'Start a new run';setTimeout(()=>{if(!$('dBroke').open&&V.phase=='idle'&&me().bank<=0)$('dBroke').showModal()},2300)}
 $('bAgain').onclick=()=>{$('dBroke').close();if(NET)NET.send({t:'rebuy'});else reset()};$('dBroke').oncancel=e=>e.preventDefault();
 
@@ -630,4 +630,4 @@ showName();$('bLobby').onclick=()=>{if(!leaveTable())return;if(inLobby)parent.po
 // ---------- pick up where a reload left off
 {const s=load('seat',null);T=s?.seats?.[0]?.me&&Array.isArray(s.want)?s:table();T.until=0;seatBots();
  for(const p of T.seats)for(const c of p.hole)seen.add(c.id+'u').add(c.id+'d');for(const c of T.board)seen.add(c.id+'u');push();settle();if(T.phase=='play')play()}
-}</script><script src="../board.js?v=12271140"></script><script src="../music.js?v=12271140" data-game="poker" data-keys="holdmybrain_"></script></body></html>
+}</script><script src="../board.js?v=12271330"></script><script src="../music.js?v=12271330" data-game="poker" data-keys="holdmybrain_"></script></body></html>
